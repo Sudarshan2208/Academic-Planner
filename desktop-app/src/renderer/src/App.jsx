@@ -5,10 +5,9 @@ import './App.css'
 import Sidebar from './components/layout/Sidebar.jsx'
 import TopBar from './components/layout/TopBar.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
+import AcademicWorkPage from './features/academic-work/AcademicWorkPage.jsx'
 
 const placeholderDescriptions = {
-  'Academic work':
-    'Subjects, assignments, lab work, tests, projects, and important academic deadlines will be organized here.',
   'Study planner':
     'Your weekly schedule will bring academic sessions, personal goals, commitments, and protected sleep together.',
   'Personal goals':
@@ -38,23 +37,28 @@ function FeaturePlaceholder({ page, onReturn }) {
 export default function App() {
   const [activePage, setActivePage] = useState('Overview')
 
+  let pageContent
+
+  if (activePage === 'Overview') {
+    pageContent = <DashboardPage onNavigate={setActivePage} />
+  } else if (activePage === 'Academic work') {
+    pageContent = <AcademicWorkPage />
+  } else {
+    pageContent = (
+      <FeaturePlaceholder
+        page={activePage}
+        onReturn={() => setActivePage('Overview')}
+      />
+    )
+  }
+
   return (
     <div className="app-shell">
       <Sidebar activePage={activePage} onNavigate={setActivePage} />
 
       <main className="main-area">
         <TopBar activePage={activePage} />
-
-        <div className="main-content">
-          {activePage === 'Overview' ? (
-            <DashboardPage onNavigate={setActivePage} />
-          ) : (
-            <FeaturePlaceholder
-              page={activePage}
-              onReturn={() => setActivePage('Overview')}
-            />
-          )}
-        </div>
+        <div className="main-content">{pageContent}</div>
       </main>
     </div>
   )
