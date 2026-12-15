@@ -1,34 +1,61 @@
-import Versions from './components/Versions'
-import electronLogo from './assets/electron.svg'
+import { useState } from 'react'
+import './styles/global.css'
+import './App.css'
 
-function App() {
-  const ipcHandle = () => window.electron.ipcRenderer.send('ping')
+import Sidebar from './components/layout/Sidebar.jsx'
+import TopBar from './components/layout/TopBar.jsx'
+import DashboardPage from './features/dashboard/DashboardPage.jsx'
 
+const placeholderDescriptions = {
+  'Academic work':
+    'Subjects, assignments, lab work, tests, projects, and important academic deadlines will be organized here.',
+  'Study planner':
+    'Your weekly schedule will bring academic sessions, personal goals, commitments, and protected sleep together.',
+  'Personal goals':
+    'Skill-building and personal goals will be planned alongside your academic workload.',
+  'Workload insights':
+    'See how much work is due, how much time it may take, and whether it fits your available study hours.'
+}
+
+function FeaturePlaceholder({ page, onReturn }) {
   return (
-    <>
-      <img alt="logo" className="logo" src={electronLogo} />
-      <div className="creator">Powered by electron-vite</div>
-      <div className="text">
-        Build an Electron app with <span className="react">React</span>
-      </div>
-      <p className="tip">
-        Please try pressing <code>F12</code> to open the devTool
-      </p>
-      <div className="actions">
-        <div className="action">
-          <a href="https://electron-vite.org/" target="_blank" rel="noreferrer">
-            Documentation
-          </a>
-        </div>
-        <div className="action">
-          <a target="_blank" rel="noreferrer" onClick={ipcHandle}>
-            Send IPC
-          </a>
-        </div>
-      </div>
-      <Versions></Versions>
-    </>
+    <section className="feature-placeholder">
+      <div className="feature-placeholder-label">ACADEMIC-PLANNER</div>
+      <h1>{page}</h1>
+      <p>{placeholderDescriptions[page]}</p>
+      <p>We’ll build this section in its own feature folder, one file at a time.</p>
+      <button
+        className="dashboard-action"
+        type="button"
+        onClick={onReturn}
+      >
+        Return to overview
+      </button>
+    </section>
   )
 }
 
-export default App
+export default function App() {
+  const [activePage, setActivePage] = useState('Overview')
+
+  return (
+    <div className="app-shell">
+      <Sidebar activePage={activePage} onNavigate={setActivePage} />
+
+      <main className="main-area">
+        <TopBar activePage={activePage} />
+
+        <div className="main-content">
+          {activePage === 'Overview' ? (
+            <DashboardPage onNavigate={setActivePage} />
+          ) : (
+            <FeaturePlaceholder
+              page={activePage}
+              onReturn={() => setActivePage('Overview')}
+            />
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}
