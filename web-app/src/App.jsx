@@ -1,122 +1,135 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useMemo } from 'react';
+import { StudyPlannerPage } from './features/study-planner/StudyPlannerPage';
+import { PersonalGoalsPage } from './features/personal-goals/PersonalGoalsPage';
+import { SleepSettingsPage } from './features/sleep-settings/SleepSettingsPage';
+import { WorkloadInsightsPage } from './features/workload-insights/WorkloadInsightsPage';
+import { usePersonalGoals } from './features/personal-goals/hooks/usePersonalGoals';
+import { useStudySessions } from './features/study-planner/hooks/useStudySessions';
+import { useSleepSettings } from './features/sleep-settings/hooks/useSleepSettings';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [activeTab, setActiveTab] = useState('study-planner');
+  const goalsState = usePersonalGoals();
+  const sessionsState = useStudySessions();
+  const sleepState = useSleepSettings();
+
+  const selectableGoals = useMemo(
+    () => goalsState.goals.filter((g) => !g.archived),
+    [goalsState.goals]
+  );
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div>
+      <nav
+        aria-label="Feature switcher"
+        style={{
+          display: 'flex',
+          gap: '0.5rem',
+          padding: '0.75rem 1.25rem',
+          borderBottom: '1px solid #e5e7eb',
+          background: '#f9fafb',
+        }}
+      >
         <button
           type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          onClick={() => setActiveTab('study-planner')}
+          style={{
+            padding: '0.45rem 0.9rem',
+            borderRadius: '0.45rem',
+            border: '1px solid',
+            borderColor:
+              activeTab === 'study-planner' ? '#2563eb' : '#d1d5db',
+            background: activeTab === 'study-planner' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'study-planner' ? '#ffffff' : '#374151',
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            cursor: 'pointer',
+          }}
         >
-          Count is {count}
+          Study Planner
         </button>
-      </section>
+        <button
+          type="button"
+          onClick={() => setActiveTab('personal-goals')}
+          style={{
+            padding: '0.45rem 0.9rem',
+            borderRadius: '0.45rem',
+            border: '1px solid',
+            borderColor:
+              activeTab === 'personal-goals' ? '#2563eb' : '#d1d5db',
+            background: activeTab === 'personal-goals' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'personal-goals' ? '#ffffff' : '#374151',
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            cursor: 'pointer',
+          }}
+        >
+          Personal Goals
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('sleep-settings')}
+          style={{
+            padding: '0.45rem 0.9rem',
+            borderRadius: '0.45rem',
+            border: '1px solid',
+            borderColor:
+              activeTab === 'sleep-settings' ? '#2563eb' : '#d1d5db',
+            background: activeTab === 'sleep-settings' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'sleep-settings' ? '#ffffff' : '#374151',
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            cursor: 'pointer',
+          }}
+        >
+          Sleep Settings
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('workload-insights')}
+          style={{
+            padding: '0.45rem 0.9rem',
+            borderRadius: '0.45rem',
+            border: '1px solid',
+            borderColor:
+              activeTab === 'workload-insights' ? '#2563eb' : '#d1d5db',
+            background:
+              activeTab === 'workload-insights' ? '#2563eb' : '#ffffff',
+            color: activeTab === 'workload-insights' ? '#ffffff' : '#374151',
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            cursor: 'pointer',
+          }}
+        >
+          Workload Insights
+        </button>
+      </nav>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {activeTab === 'study-planner' && (
+        <StudyPlannerPage
+          sessionsState={sessionsState}
+          personalGoals={selectableGoals}
+          sleepSettings={sleepState.sleepSettings}
+        />
+      )}
+      {activeTab === 'personal-goals' && (
+        <PersonalGoalsPage
+          goalsState={goalsState}
+          sessions={sessionsState.sessions}
+        />
+      )}
+      {activeTab === 'sleep-settings' && (
+        <SleepSettingsPage sleepState={sleepState} />
+      )}
+      {activeTab === 'workload-insights' && (
+        <WorkloadInsightsPage
+          sessions={sessionsState.sessions}
+          goals={goalsState.goals}
+          sleepSettings={sleepState.sleepSettings}
+        />
+      )}
+    </div>
+  );
 }
 
-export default App
+export default App;
