@@ -1,0 +1,38 @@
+:root {
+  /* Academic-Planner colors */
+  --color-canvas: #f5f6f2;
+  --color-surface: #ffffff;
+  --color-sidebar: #262639;
+
+  --color-primary: #6256c8;
+  --color-primary-hover: #4c42a6;
+  --color-accent: #d5e876;
+
+  --color-text: #242535;
+  --color-text-secondary: #666879;
+  --color-text-muted: #9293a0;
+  --color-border: #e9eae5;
+
+  --color-success: #6b9873;
+  --color-warning: #d69359;
+  --color-danger: #c7775d;
+
+  /* Shared spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Rounded corners and shadows */
+  --radius-small: 7px;
+  --radius-medium: 11px;
+  --radius-large: 15px;
+  --shadow-card: 0 7px 24px rgba(39, 40, 55, 0.045);
+
+  /* Fonts */
+  --font-body: "Segoe UI", Arial, sans-serif;
+  --font-heading: "Segoe UI", Arial, sans-serif;
+}
