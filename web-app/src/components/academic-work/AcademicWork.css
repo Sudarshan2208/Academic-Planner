@@ -1,0 +1,360 @@
+.academic-work {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.academic-work-heading h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #172033;
+}
+
+.academic-work-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Task form */
+
+.task-form {
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.task-form h2 {
+  margin: 0 0 22px;
+  font-size: 21px;
+  color: #172033;
+}
+
+.task-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.task-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.task-form-grid input,
+.task-form-grid select,
+.task-section-heading select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #172033;
+  font: inherit;
+}
+
+.task-form-grid input:focus,
+.task-form-grid select:focus,
+.task-section-heading select:focus {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+  border-color: #6366f1;
+  background: #ffffff;
+}
+
+.task-submit {
+  margin-top: 24px;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.task-submit:hover {
+  background: #4338ca;
+}
+
+/* Academic task section */
+
+.academic-task-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.task-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.task-section-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #172033;
+}
+
+.task-section-heading label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Task cards */
+
+.task-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.task-card {
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.task-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.task-card-header h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: #172033;
+  overflow-wrap: anywhere;
+}
+
+.task-subject {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.task-type {
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.task-card-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.task-card-details p {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  color: #334155;
+}
+
+.task-card-details strong {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Importance badges */
+
+.importance-high,
+.importance-medium,
+.importance-low {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.importance-high {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.importance-medium {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.importance-low {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Empty task list */
+
+.task-empty-state {
+  padding: 32px 20px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  background: #f8fafc;
+  text-align: center;
+}
+
+.task-empty-state h3 {
+  margin: 0 0 8px;
+  color: #334155;
+  font-size: 18px;
+}
+
+.task-empty-state p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Smaller screens */
+
+@media (max-width: 1100px) {
+  .task-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .task-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .task-form,
+  .task-card {
+    padding: 18px;
+  }
+
+  .academic-work-heading h1 {
+    font-size: 26px;
+  }
+}
+
+/* Task card actions */
+
+.task-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.task-edit-button {
+  padding: 9px 16px;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #4338ca;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.task-edit-button:hover {
+  background: #e0e7ff;
+  border-color: #818cf8;
+}
+
+/* Form actions */
+
+.task-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.task-form-actions .task-submit {
+  margin-top: 0;
+}
+
+.task-cancel {
+  padding: 12px 22px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #475569;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.task-cancel:hover {
+  background: #f1f5f9;
+}
+
+/* Visible keyboard focus */
+
+.task-edit-button:focus-visible,
+.task-cancel:focus-visible,
+.task-submit:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 3px;
+}
+/* Delete Task button */
+
+.task-delete-button {
+  padding: 9px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.task-delete-button:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.task-delete-button:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 3px;
+}
