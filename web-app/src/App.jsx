@@ -1,135 +1,146 @@
-import { useState, useMemo } from 'react';
-import { StudyPlannerPage } from './features/study-planner/StudyPlannerPage';
-import { PersonalGoalsPage } from './features/personal-goals/PersonalGoalsPage';
-import { SleepSettingsPage } from './features/sleep-settings/SleepSettingsPage';
-import { WorkloadInsightsPage } from './features/workload-insights/WorkloadInsightsPage';
-import { usePersonalGoals } from './features/personal-goals/hooks/usePersonalGoals';
-import { useStudySessions } from './features/study-planner/hooks/useStudySessions';
-import { useSleepSettings } from './features/sleep-settings/hooks/useSleepSettings';
+import { useState, useMemo } from 'react'
+
+import Sidebar from './components/layout/Sidebar'
+import TopBar from './components/layout/TopBar'
+import Dashboard from './components/dashboard/Dashboard'
+import AcademicWork from './components/academic-work/AcademicWork'
+
+import { loadTasks, saveTasks } from './storage/taskStorage'
+
+import { StudyPlannerPage } from './features/study-planner/StudyPlannerPage'
+import { PersonalGoalsPage } from './features/personal-goals/PersonalGoalsPage'
+import { SleepSettingsPage } from './features/sleep-settings/SleepSettingsPage'
+import { WorkloadInsightsPage } from './features/workload-insights/WorkloadInsightsPage'
+
+import { usePersonalGoals } from './features/personal-goals/hooks/usePersonalGoals'
+import { useStudySessions } from './features/study-planner/hooks/useStudySessions'
+import { useSleepSettings } from './features/sleep-settings/hooks/useSleepSettings'
+
+import './App.css'
 
 function App() {
-  const [activeTab, setActiveTab] = useState('study-planner');
-  const goalsState = usePersonalGoals();
-  const sessionsState = useStudySessions();
-  const sleepState = useSleepSettings();
+  const [activePage, setActivePage] = useState('Overview')
+  const [tasks, setTasks] = useState(loadTasks)
+
+  const goalsState = usePersonalGoals()
+  const sessionsState = useStudySessions()
+  const sleepState = useSleepSettings()
 
   const selectableGoals = useMemo(
-    () => goalsState.goals.filter((g) => !g.archived),
+    () => goalsState.goals.filter((goal) => !goal.archived),
     [goalsState.goals]
-  );
+  )
+
+  function persistTasks(updatedTasks) {
+    setTasks(updatedTasks)
+
+    const saved = saveTasks(updatedTasks)
+
+    if (!saved) {
+      window.alert(
+        'Your changes could not be saved in the browser. They may disappear after refreshing.'
+      )
+    }
+  }
+
+  function addTask(newTask) {
+    persistTasks([...tasks, newTask])
+  }
+
+  function updateTask(updatedTask) {
+    const updatedTasks = tasks.map((task) =>
+      task.id === updatedTask.id ? updatedTask : task
+    )
+
+    persistTasks(updatedTasks)
+  }
+
+  function deleteTask(taskId) {
+    const updatedTasks = tasks.filter(
+      (task) => task.id !== taskId
+    )
+
+    persistTasks(updatedTasks)
+  }
+
+  function renderPage() {
+    switch (activePage) {
+      case 'Overview':
+        return <Dashboard tasks={tasks} />
+
+      case 'Academic Work':
+        return (
+          <AcademicWork
+            tasks={tasks}
+            onAddTask={addTask}
+            onUpdateTask={updateTask}
+            onDeleteTask={deleteTask}
+          />
+        )
+
+      case 'Study planner':
+        return (
+          <StudyPlannerPage
+            sessionsState={sessionsState}
+            personalGoals={selectableGoals}
+            sleepSettings={sleepState.sleepSettings}
+          />
+        )
+
+      case 'Personal goals':
+        return (
+          <PersonalGoalsPage
+            goalsState={goalsState}
+            sessions={sessionsState.sessions}
+          />
+        )
+
+      case 'Sleep Settings':
+        return (
+          <SleepSettingsPage
+            sleepState={sleepState}
+          />
+        )
+
+      case 'Workload insights':
+        return (
+          <WorkloadInsightsPage
+            sessions={sessionsState.sessions}
+            goals={goalsState.goals}
+            sleepSettings={sleepState.sleepSettings}
+          />
+        )
+
+      default:
+        return <Dashboard tasks={tasks} />
+    }
+  }
 
   return (
-    <div>
-      <nav
-        aria-label="Feature switcher"
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          padding: '0.75rem 1.25rem',
-          borderBottom: '1px solid #e5e7eb',
-          background: '#f9fafb',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveTab('study-planner')}
-          style={{
-            padding: '0.45rem 0.9rem',
-            borderRadius: '0.45rem',
-            border: '1px solid',
-            borderColor:
-              activeTab === 'study-planner' ? '#2563eb' : '#d1d5db',
-            background: activeTab === 'study-planner' ? '#2563eb' : '#ffffff',
-            color: activeTab === 'study-planner' ? '#ffffff' : '#374151',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            cursor: 'pointer',
-          }}
-        >
-          Study Planner
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('personal-goals')}
-          style={{
-            padding: '0.45rem 0.9rem',
-            borderRadius: '0.45rem',
-            border: '1px solid',
-            borderColor:
-              activeTab === 'personal-goals' ? '#2563eb' : '#d1d5db',
-            background: activeTab === 'personal-goals' ? '#2563eb' : '#ffffff',
-            color: activeTab === 'personal-goals' ? '#ffffff' : '#374151',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            cursor: 'pointer',
-          }}
-        >
-          Personal Goals
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('sleep-settings')}
-          style={{
-            padding: '0.45rem 0.9rem',
-            borderRadius: '0.45rem',
-            border: '1px solid',
-            borderColor:
-              activeTab === 'sleep-settings' ? '#2563eb' : '#d1d5db',
-            background: activeTab === 'sleep-settings' ? '#2563eb' : '#ffffff',
-            color: activeTab === 'sleep-settings' ? '#ffffff' : '#374151',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            cursor: 'pointer',
-          }}
-        >
-          Sleep Settings
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('workload-insights')}
-          style={{
-            padding: '0.45rem 0.9rem',
-            borderRadius: '0.45rem',
-            border: '1px solid',
-            borderColor:
-              activeTab === 'workload-insights' ? '#2563eb' : '#d1d5db',
-            background:
-              activeTab === 'workload-insights' ? '#2563eb' : '#ffffff',
-            color: activeTab === 'workload-insights' ? '#ffffff' : '#374151',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            cursor: 'pointer',
-          }}
-        >
-          Workload Insights
-        </button>
-      </nav>
+    <div className="app-layout">
+      <Sidebar
+        activePage={activePage}
+        onNavigate={setActivePage}
+      />
 
-      {activeTab === 'study-planner' && (
-        <StudyPlannerPage
-          sessionsState={sessionsState}
-          personalGoals={selectableGoals}
-          sleepSettings={sleepState.sleepSettings}
-        />
-      )}
-      {activeTab === 'personal-goals' && (
-        <PersonalGoalsPage
-          goalsState={goalsState}
-          sessions={sessionsState.sessions}
-        />
-      )}
-      {activeTab === 'sleep-settings' && (
-        <SleepSettingsPage sleepState={sleepState} />
-      )}
-      {activeTab === 'workload-insights' && (
-        <WorkloadInsightsPage
-          sessions={sessionsState.sessions}
-          goals={goalsState.goals}
-          sleepSettings={sleepState.sleepSettings}
-        />
-      )}
+      <main className="app-main">
+        <TopBar activePage={activePage} />
+
+        <div className="app-content">
+          <div style={{ marginBottom: '16px' }}>
+            <button
+              type="button"
+              onClick={() => setActivePage('Sleep Settings')}
+            >
+              Sleep Settings
+            </button>
+          </div>
+
+          {renderPage()}
+        </div>
+      </main>
     </div>
-  );
+  )
 }
 
-export default App;
+export default App
