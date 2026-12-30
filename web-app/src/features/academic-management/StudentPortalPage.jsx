@@ -13,9 +13,10 @@ import {
   submitStudentAssignment,
   upsertNotificationPreferences,
 } from '../../services/academicService'
+import { generateAssignmentStudySuggestions } from '../study-planner/utils/workloadScheduler'
 import './academicPortal.css'
 
-export function StudentPortalPage() {
+export function StudentPortalPage({ sessionsState, sleepSettings }) {
   const { user, profile, isStudent } = useAuth()
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
@@ -29,7 +30,8 @@ export function StudentPortalPage() {
   const [notifications, setNotifications] = useState([])
   const [notifPrefs, setNotifPrefs] = useState(null)
 
-  // Per-assignment upload state
+  // Auto-schedule state
+  const [schedulePreview, setSchedulePreview] = useState(null)
   const [selectedFiles, setSelectedFiles] = useState({})
   const [notesByAssignment, setNotesByAssignment] = useState({})
 
@@ -95,6 +97,52 @@ export function StudentPortalPage() {
     } catch (err) {
       setError(err.message || 'Failed to update preferences.')
     }
+  }
+
+  function handleAutoSchedule(assignment) {
+    setError('')
+    setSuccess('')
+    const result = generateAssignmentStudySuggestions({
+      assignment,
+      effortMinutes: assignment.estimated_effort_minutes || 60,
+      existingSessions: sessionsState?.sessions || [],
+      sleepSettings,
+    })
+    setSchedulePreview({ assignmentTitle: assignment.title, ...result })
+  }
+
+  function handleAcceptSuggestion(suggestion) {
+    if (!sessionsState?.addSession) return
+    sessionsState.addSession({
+      title: suggestion.title,
+      date: suggestion.date,
+      startTime: suggestion.startTime,
+      durationMinutes: suggestion.durationMinutes,
+      linkedTaskId: suggestion.linkedTaskId,
+      linkedGoalId: '',
+    })
+    setSchedulePreview((prev) =>
+      prev
+        ? {
+            ...prev,
+            suggestions: prev.suggestions.filter(
+              (s) => s.tempId !== suggestion.tempId
+            ),
+          }
+        : null
+    )
+    setSuccess(`Scheduled "${suggestion.title}" on ${suggestion.date} at ${suggestion.startTime}.`)
+  }
+
+  function handleRejectSuggestion(tempId) {
+    setSchedulePreview((prev) =>
+      prev
+        ? {
+            ...prev,
+            suggestions: prev.suggestions.filter((s) => s.tempId !== tempId),
+          }
+        : null
+    )
   }
 
   return (
@@ -171,6 +219,52 @@ export function StudentPortalPage() {
     } catch (err) {
       setError(err.message || 'Failed to update preferences.')
     }
+  }
+
+  function handleAutoSchedule(assignment) {
+    setError('')
+    setSuccess('')
+    const result = generateAssignmentStudySuggestions({
+      assignment,
+      effortMinutes: assignment.estimated_effort_minutes || 60,
+      existingSessions: sessionsState?.sessions || [],
+      sleepSettings,
+    })
+    setSchedulePreview({ assignmentTitle: assignment.title, ...result })
+  }
+
+  function handleAcceptSuggestion(suggestion) {
+    if (!sessionsState?.addSession) return
+    sessionsState.addSession({
+      title: suggestion.title,
+      date: suggestion.date,
+      startTime: suggestion.startTime,
+      durationMinutes: suggestion.durationMinutes,
+      linkedTaskId: suggestion.linkedTaskId,
+      linkedGoalId: '',
+    })
+    setSchedulePreview((prev) =>
+      prev
+        ? {
+            ...prev,
+            suggestions: prev.suggestions.filter(
+              (s) => s.tempId !== suggestion.tempId
+            ),
+          }
+        : null
+    )
+    setSuccess(`Scheduled "${suggestion.title}" on ${suggestion.date} at ${suggestion.startTime}.`)
+  }
+
+  function handleRejectSuggestion(tempId) {
+    setSchedulePreview((prev) =>
+      prev
+        ? {
+            ...prev,
+            suggestions: prev.suggestions.filter((s) => s.tempId !== tempId),
+          }
+        : null
+    )
   }
 
   return (
@@ -301,6 +395,60 @@ export function StudentPortalPage() {
             )}
           </div>
 
+          {schedulePreview && (
+            <div className="portal-card">
+              <div className="portal-item-top">
+                <h2>Auto-Schedule Preview: {schedulePreview.assignmentTitle}</h2>
+                <button
+                  type="button"
+                  className="portal-btn"
+                  onClick={() => setSchedulePreview(null)}
+                >
+                  Close
+                </button>
+              </div>
+              {schedulePreview.warning && (
+                <div className="portal-banner portal-banner-error" style={{ marginBottom: '12px' }}>
+                  {schedulePreview.warning}
+                </div>
+              )}
+              {schedulePreview.suggestions.length === 0 ? (
+                <p className="portal-empty">No remaining suggested sessions.</p>
+              ) : (
+                <div className="portal-list">
+                  {schedulePreview.suggestions.map((s) => (
+                    <div key={s.tempId} className="portal-item">
+                      <div className="portal-item-top">
+                        <div>
+                          <div className="portal-item-title">{s.title}</div>
+                          <div className="portal-item-meta">
+                            {s.date} at {s.startTime} ({s.durationMinutes} min)
+                          </div>
+                        </div>
+                        <div className="portal-actions">
+                          <button
+                            type="button"
+                            className="portal-btn portal-btn-primary"
+                            onClick={() => handleAcceptSuggestion(s)}
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            className="portal-btn portal-btn-danger"
+                            onClick={() => handleRejectSuggestion(s.tempId)}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="portal-card">
             <h2>My Assignments ({relevantAssignments.length})</h2>
             {relevantAssignments.length === 0 ? (
@@ -337,6 +485,52 @@ export function StudentPortalPage() {
     } catch (err) {
       setError(err.message || 'Failed to update preferences.')
     }
+  }
+
+  function handleAutoSchedule(assignment) {
+    setError('')
+    setSuccess('')
+    const result = generateAssignmentStudySuggestions({
+      assignment,
+      effortMinutes: assignment.estimated_effort_minutes || 60,
+      existingSessions: sessionsState?.sessions || [],
+      sleepSettings,
+    })
+    setSchedulePreview({ assignmentTitle: assignment.title, ...result })
+  }
+
+  function handleAcceptSuggestion(suggestion) {
+    if (!sessionsState?.addSession) return
+    sessionsState.addSession({
+      title: suggestion.title,
+      date: suggestion.date,
+      startTime: suggestion.startTime,
+      durationMinutes: suggestion.durationMinutes,
+      linkedTaskId: suggestion.linkedTaskId,
+      linkedGoalId: '',
+    })
+    setSchedulePreview((prev) =>
+      prev
+        ? {
+            ...prev,
+            suggestions: prev.suggestions.filter(
+              (s) => s.tempId !== suggestion.tempId
+            ),
+          }
+        : null
+    )
+    setSuccess(`Scheduled "${suggestion.title}" on ${suggestion.date} at ${suggestion.startTime}.`)
+  }
+
+  function handleRejectSuggestion(tempId) {
+    setSchedulePreview((prev) =>
+      prev
+        ? {
+            ...prev,
+            suggestions: prev.suggestions.filter((s) => s.tempId !== tempId),
+          }
+        : null
+    )
   }
 
   return (
@@ -454,6 +648,15 @@ export function StudentPortalPage() {
                                 ? 'Resubmit Assignment'
                                 : 'Submit Assignment'}
                           </button>
+                          {!sub && (
+                            <button
+                              type="button"
+                              className="portal-btn"
+                              onClick={() => handleAutoSchedule(a)}
+                            >
+                              Auto-Schedule Study
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>

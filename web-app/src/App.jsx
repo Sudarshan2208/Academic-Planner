@@ -123,7 +123,14 @@ function App() {
         )
 
       case 'Coursework':
-        return isStudent ? <StudentPortalPage /> : <Dashboard tasks={tasks} />
+        return isStudent ? (
+          <StudentPortalPage
+            sessionsState={sessionsState}
+            sleepSettings={sleepState.sleepSettings}
+          />
+        ) : (
+          <Dashboard tasks={tasks} />
+        )
 
       case 'Admin Portal':
         return isAdmin ? <AdminPortalPage /> : <Dashboard tasks={tasks} />
