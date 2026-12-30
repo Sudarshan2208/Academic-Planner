@@ -48,7 +48,12 @@ Deno.serve(async (req) => {
 
   for (const assignment of assignments ?? []) {
     const hoursLeft = (new Date(assignment.due_at).getTime() - now.getTime()) / (60 * 60 * 1000)
-    const windowType = hoursLeft <= 3.5 ? '3h' : hoursLeft <= 24.5 ? '24h' : null
+    const windowType =
+      hoursLeft > 0 && hoursLeft <= 3.5
+        ? '3h'
+        : hoursLeft > 23.5 && hoursLeft <= 24.5
+          ? '24h'
+          : null
     if (!windowType) continue
 
     const dueEpoch = Math.floor(new Date(assignment.due_at).getTime() / 1000)
@@ -96,14 +101,26 @@ Deno.serve(async (req) => {
 
       const studentEmail = (enr.profiles as { email?: string } | null)?.email
       if (prefs?.email_enabled && studentEmail) {
-        const sent = await sendResendEmail(studentEmail, title, message)
-        if (sent) {
-          emailedCount++
-          await supabase
-            .from('notifications')
-            .update({ email_sent_at: new Date().toISOString() })
-            .eq('user_id', enr.student_id)
-            .eq('event_key', eventKey)
+        const { data: existingDelivery } = await supabase
+          .from('reminder_email_deliveries')
+          .select('id')
+          .eq('user_id', enr.student_id)
+          .eq('event_key', eventKey)
+          .maybeSingle()
+
+        if (!existingDelivery) {
+          const sent = await sendResendEmail(studentEmail, title, message)
+          if (sent) {
+            emailedCount++
+            await supabase
+              .from('reminder_email_deliveries')
+              .insert({ user_id: enr.student_id, event_key: eventKey })
+            await supabase
+              .from('notifications')
+              .update({ email_sent_at: new Date().toISOString() })
+              .eq('user_id', enr.student_id)
+              .eq('event_key', eventKey)
+          }
         }
       }
     }
