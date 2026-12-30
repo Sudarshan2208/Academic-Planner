@@ -6,7 +6,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const FROM_EMAIL = Deno.env.get('REMINDER_FROM_EMAIL') || 'Academic Planner <noreply@example.com>'
+const REMINDER_FROM_EMAIL = Deno.env.get('REMINDER_REMINDER_FROM_EMAIL') || 'Academic Planner <noreply@example.com>'
 
 async function sendResendEmail(to: string, subject: string, text: string) {
   if (!RESEND_API_KEY) return false
@@ -16,7 +16,7 @@ async function sendResendEmail(to: string, subject: string, text: string) {
       Authorization: `Bearer ${RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from: FROM_EMAIL, to, subject, text }),
+    body: JSON.stringify({ from: REMINDER_FROM_EMAIL, to, subject, text }),
   })
   return res.ok
 }

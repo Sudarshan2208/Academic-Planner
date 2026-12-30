@@ -1,13 +1,13 @@
 // Supabase Edge Function: send-academic-email
 //
 // Required Secrets:
-//   supabase secrets set RESEND_API_KEY="re_your_api_key" FROM_EMAIL="Academic Planner <notifications@yourdomain.com>"
+//   supabase secrets set RESEND_API_KEY="re_your_api_key" REMINDER_FROM_EMAIL="Academic Planner <notifications@yourdomain.com>"
 //
 // Deploy Command:
 //   supabase functions deploy send-academic-email
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
-const FROM_EMAIL = Deno.env.get('FROM_EMAIL') || 'Academic Planner <onboarding@resend.dev>'
+const REMINDER_FROM_EMAIL = Deno.env.get('REMINDER_FROM_EMAIL') || 'Academic Planner <onboarding@resend.dev>'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: FROM_EMAIL,
+        from: REMINDER_FROM_EMAIL,
         to: Array.isArray(to) ? to : [to],
         subject,
         ...(html ? { html } : {}),
