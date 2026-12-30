@@ -7,6 +7,9 @@ import AcademicWork from './components/academic-work/AcademicWork'
 
 import { loadTasks, saveTasks } from './storage/taskStorage'
 
+import { LoginPage } from './features/login/LoginPage'
+import { StudentProfilePage } from './features/student-profile/StudentProfilePage'
+
 import { StudyPlannerPage } from './features/study-planner/StudyPlannerPage'
 import { PersonalGoalsPage } from './features/personal-goals/PersonalGoalsPage'
 import { SleepSettingsPage } from './features/sleep-settings/SleepSettingsPage'
@@ -18,9 +21,33 @@ import { useSleepSettings } from './features/sleep-settings/hooks/useSleepSettin
 
 import './App.css'
 
+function loadStudentProfile() {
+  try {
+    const saved = localStorage.getItem(
+      'academic-planner-student-profile'
+    )
+
+    if (!saved) {
+      return null
+    }
+
+    const profile = JSON.parse(saved)
+
+    return profile && typeof profile === 'object'
+      ? profile
+      : null
+  } catch {
+    return null
+  }
+}
+
 function App() {
+  const [showLogin, setShowLogin] = useState(true)
   const [activePage, setActivePage] = useState('Overview')
   const [tasks, setTasks] = useState(loadTasks)
+
+  const [studentProfile, setStudentProfile] =
+    useState(loadStudentProfile)
 
   const goalsState = usePersonalGoals()
   const sessionsState = useStudySessions()
@@ -48,25 +75,34 @@ function App() {
   }
 
   function updateTask(updatedTask) {
-    const updatedTasks = tasks.map((task) =>
-      task.id === updatedTask.id ? updatedTask : task
+    persistTasks(
+      tasks.map((task) =>
+        task.id === updatedTask.id ? updatedTask : task
+      )
     )
-
-    persistTasks(updatedTasks)
   }
 
   function deleteTask(taskId) {
-    const updatedTasks = tasks.filter(
-      (task) => task.id !== taskId
+    persistTasks(
+      tasks.filter((task) => task.id !== taskId)
     )
+  }
 
-    persistTasks(updatedTasks)
+  function openWorkspace() {
+    setActivePage('Overview')
+    setShowLogin(false)
   }
 
   function renderPage() {
     switch (activePage) {
       case 'Overview':
-        return <Dashboard tasks={tasks} />
+        return (
+          <Dashboard
+            tasks={tasks}
+            studentProfile={studentProfile}
+            sessions={sessionsState.sessions}
+          />
+        )
 
       case 'Academic Work':
         return (
@@ -111,9 +147,26 @@ function App() {
           />
         )
 
+      case 'Student Profile':
+        return (
+          <StudentProfilePage
+            onProfileSaved={setStudentProfile}
+          />
+        )
+
       default:
-        return <Dashboard tasks={tasks} />
+        return (
+          <Dashboard
+            tasks={tasks}
+            studentProfile={studentProfile}
+            sessions={sessionsState.sessions}
+          />
+        )
     }
+  }
+
+  if (showLogin) {
+    return <LoginPage onContinue={openWorkspace} />
   }
 
   return (
@@ -121,6 +174,7 @@ function App() {
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
+        studentProfile={studentProfile}
       />
 
       <main className="app-main">
@@ -130,9 +184,9 @@ function App() {
           <div style={{ marginBottom: '16px' }}>
             <button
               type="button"
-              onClick={() => setActivePage('Sleep Settings')}
+              onClick={() => setShowLogin(true)}
             >
-              Sleep Settings
+              Back to Login
             </button>
           </div>
 

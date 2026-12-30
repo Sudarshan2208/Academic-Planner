@@ -1,0 +1,17 @@
+.weekly-workload { padding: clamp(18px, 2.5vw, 28px); border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-card); }
+.weekly-workload-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.weekly-workload-header h2 { margin: 4px 0; font-size: 22px; letter-spacing: -.7px; color: var(--color-text); }
+.weekly-workload-header p { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
+.weekly-workload-header .weekly-eyebrow { color: var(--color-primary); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; }
+.weekly-total { padding: 7px 12px; border: 1px solid #e1dcfa; border-radius: 10px; background: #f4f1ff; color: #51449d; font-size: 13px; }
+.weekly-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(6px, 2vw, 22px); margin: 24px 0 14px; }
+.weekly-day { display: flex; align-items: center; flex-direction: column; gap: 8px; min-width: 0; }
+.weekly-value, .weekly-label { color: var(--color-text-secondary); font-size: 12px; }
+.weekly-label.is-today { color: var(--color-primary); font-weight: 700; }
+.weekly-track { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 128px; border-bottom: 1px solid var(--color-border); background: repeating-linear-gradient(to top, transparent 0 31px, #eeeff3 31px 32px); }
+.weekly-bar { display: flex; flex-direction: column; justify-content: flex-end; width: min(38px, 70%); background: #b6aef0; border-radius: 7px 7px 0 0; overflow: hidden; }
+.weekly-completed { background: #6256c8; }
+.weekly-legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--color-text-secondary); font-size: 12px; }
+.weekly-legend span { display: flex; align-items: center; gap: 6px; }
+.weekly-dot { width: 9px; height: 9px; border-radius: 3px; background: #b6aef0; }
+.weekly-dot.is-completed { background: #6256c8; }

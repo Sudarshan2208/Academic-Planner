@@ -1,15 +1,18 @@
 import './Dashboard.css'
+import WeeklyWorkload from './WeeklyWorkload'
 
-function Dashboard({ tasks = [] }) {
+function Dashboard({
+  tasks = [],
+  studentProfile = null,
+  sessions = []
+}) {
   const pendingTasks = tasks.filter(
     (task) => task.status !== 'Completed'
   )
 
-  // Get today's date at midnight
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
-  // Find the beginning of the next 7-day boundary
   const weekEnd = new Date(today)
   weekEnd.setDate(weekEnd.getDate() + 7)
 
@@ -17,36 +20,70 @@ function Dashboard({ tasks = [] }) {
     return new Date(`${task.deadline}T00:00:00`)
   }
 
-  // Count unfinished tasks due in the next 7 days
+  function getSessionDate(session) {
+    return new Date(
+      `${session.date}T${session.startTime || '00:00'}`
+    )
+  }
+
+  function formatSessionTime(session) {
+    const date = getSessionDate(session)
+
+    if (Number.isNaN(date.getTime())) {
+      return 'Time unavailable'
+    }
+
+    return date.toLocaleTimeString([], {
+      hour: 'numeric',
+      minute: '2-digit'
+    })
+  }
+
   const upcomingTasks = pendingTasks.filter((task) => {
     const deadline = getDeadlineDate(task)
 
     return deadline >= today && deadline < weekEnd
   })
 
-  // Calculate total estimated hours
   const totalWorkload = pendingTasks.reduce(
-    (total, task) => total + (Number(task.estimatedHours) || 0),
+    (total, task) =>
+      total + (Number(task.estimatedHours) || 0),
     0
   )
 
-  // Higher numbers represent greater importance
   const importanceOrder = {
     High: 3,
     Medium: 2,
     Low: 1
   }
 
-  // Sort by deadline, then importance
   const priorityTasks = [...pendingTasks]
-    .sort((a, b) => {
-      return (
-        a.deadline.localeCompare(b.deadline) ||
-        (importanceOrder[b.importance] || 0) -
-          (importanceOrder[a.importance] || 0)
-      )
-    })
+    .sort((a, b) =>
+      a.deadline.localeCompare(b.deadline) ||
+      (importanceOrder[b.importance] || 0) -
+        (importanceOrder[a.importance] || 0)
+    )
     .slice(0, 5)
+
+  const sessionsInNextSevenDays = sessions
+    .filter((session) => {
+      const start = getSessionDate(session)
+
+      return start >= today && start < weekEnd
+    })
+
+  const upcomingSessions = sessions
+    .filter((session) =>
+      !session.completed &&
+      getSessionDate(session) >= new Date()
+    )
+    .sort((a, b) =>
+      getSessionDate(a) - getSessionDate(b)
+    )
+    .slice(0, 5)
+
+  const studentName =
+    studentProfile?.studentName?.trim() || ''
 
   const summaryCards = [
     {
@@ -69,8 +106,8 @@ function Dashboard({ tasks = [] }) {
     },
     {
       title: 'Study Sessions',
-      value: 0,
-      description: 'Sessions planned this week',
+      value: sessionsInNextSevenDays.length,
+      description: 'Sessions scheduled in the next 7 days',
       icon: '📚'
     }
   ]
@@ -78,11 +115,28 @@ function Dashboard({ tasks = [] }) {
   return (
     <section className="dashboard">
       <div className="dashboard-heading">
-        <h1>Overview</h1>
-        <p>
-          Your academic workload, deadlines and study plans
-          at a glance.
-        </p>
+        <h1>
+          {studentName
+            ? `Welcome back, ${studentName}!`
+            : 'Overview'}
+        </h1>
+
+        {studentProfile?.course ? (
+          <p>
+            {studentProfile.course}
+            {studentProfile.semester
+              ? ` · ${studentProfile.semester}`
+              : ''}
+            {studentProfile.collegeName
+              ? ` · ${studentProfile.collegeName}`
+              : ''}
+          </p>
+        ) : (
+          <p>
+            Your academic workload, deadlines and study
+            plans at a glance.
+          </p>
+        )}
       </div>
 
       <div className="dashboard-summary">
@@ -91,7 +145,10 @@ function Dashboard({ tasks = [] }) {
             className="summary-card"
             key={card.title}
           >
-            <div className="summary-icon">
+            <div
+              className="summary-icon"
+              aria-hidden="true"
+            >
               {card.icon}
             </div>
 
@@ -105,6 +162,8 @@ function Dashboard({ tasks = [] }) {
           </article>
         ))}
       </div>
+
+      <WeeklyWorkload sessions={sessions} />
 
       <div className="dashboard-details">
         <section className="dashboard-panel">
@@ -121,42 +180,24 @@ function Dashboard({ tasks = [] }) {
               No pending tasks yet.
             </div>
           ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px'
-              }}
-            >
+            <div className="dashboard-item-list">
               {priorityTasks.map((task) => (
                 <article
+                  className="dashboard-item"
                   key={task.id}
-                  style={{
-                    padding: '14px',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px'
-                  }}
                 >
-                  <h3
-                    style={{
-                      margin: '0 0 6px',
-                      color: '#172033',
-                      fontSize: '16px'
-                    }}
-                  >
-                    {task.title}
-                  </h3>
+                  <h3>{task.title}</h3>
 
-                  <p style={{ margin: '0 0 6px' }}>
+                  <p>
                     {task.subject} · {task.type}
                   </p>
 
-                  <p style={{ margin: '0 0 6px' }}>
+                  <p>
                     Due{' '}
                     {getDeadlineDate(task).toLocaleDateString()}
                   </p>
 
-                  <p style={{ margin: 0 }}>
+                  <p>
                     {task.importance} importance ·{' '}
                     {task.estimatedHours} hrs
                   </p>
@@ -170,12 +211,44 @@ function Dashboard({ tasks = [] }) {
           <h2>Upcoming Study Sessions</h2>
 
           <p>
-            Your planned study sessions will appear here.
+            Your next unfinished study sessions appear here.
           </p>
 
-          <div className="dashboard-empty">
-            No study sessions planned yet.
-          </div>
+          {upcomingSessions.length === 0 ? (
+            <div className="dashboard-empty">
+              No upcoming study sessions yet.
+            </div>
+          ) : (
+            <div className="dashboard-item-list">
+              {upcomingSessions.map((session) => (
+                <article
+                  className="dashboard-item"
+                  key={session.id}
+                >
+                  <h3>{session.title}</h3>
+
+                  <p>
+                    {getSessionDate(session).toLocaleDateString(
+                      [],
+                      {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short'
+                      }
+                    )}
+                  </p>
+
+                  <p>
+                    Starts at {formatSessionTime(session)}
+                  </p>
+
+                  <p>
+                    Duration {session.durationMinutes} minutes
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </section>

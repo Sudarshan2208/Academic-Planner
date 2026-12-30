@@ -1,27 +1,20 @@
-.app-shell {
+.app-shell, .app-layout {
   min-height: 100vh;
   background: var(--color-canvas);
 }
-
+.app-layout { --sidebar-width: 260px; }
 .app-main {
-  margin-left: 250px;
+  margin-left: var(--sidebar-width, 260px);
   min-width: 0;
   min-height: 100vh;
 }
-
 .app-content {
   width: 100%;
-  max-width: 1320px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: var(--space-8);
+  padding: clamp(20px, 3vw, 42px);
 }
-
-@media (max-width: 900px) {
-  .app-main {
-    margin-left: 215px;
-  }
-
-  .app-content {
-    padding: var(--space-4);
-  }
+@media (max-width: 800px) {
+  .app-main { margin-left: 0; }
+  .app-content { padding: 20px 16px; }
 }
