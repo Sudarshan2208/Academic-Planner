@@ -245,6 +245,8 @@ export function AuthModal({
           data: {
             full_name: derivedStudentName || 'Student',
             role: 'student',
+            enrollment_type: 'institution',
+            cohort_code: normalized,
             student_identifier: studentForm.studentId.trim().toUpperCase(),
             institution: matchedCode.institution || '',
             course: '',
@@ -256,7 +258,15 @@ export function AuthModal({
         setError(signUpError.message)
         return
       }
-      if (data?.user && !data?.session) {
+      if (data?.session) {
+        const { error: redeemError } = await supabase.rpc('redeem_join_code', {
+          p_code: normalized,
+        })
+        if (redeemError) {
+          setError(redeemError.message)
+          return
+        }
+      } else if (data?.user) {
         setError('Account created! Please check your email to confirm your address before signing in.')
       }
       return
@@ -274,6 +284,7 @@ export function AuthModal({
         data: {
           full_name: studentForm.fullName.trim(),
           role: 'student',
+          enrollment_type: 'independent',
           student_identifier: studentForm.studentId.trim(),
           institution: studentForm.institution.trim(),
           course: studentForm.course.trim(),
