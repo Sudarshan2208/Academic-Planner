@@ -1,0 +1,218 @@
+.dp-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.dp-trigger {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: #ffffff;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dp-trigger:hover {
+  border-color: var(--color-info);
+}
+
+.dp-trigger.is-open {
+  border-color: var(--color-info);
+  box-shadow: 0 0 0 3px rgba(29, 93, 150, 0.16);
+}
+
+.dp-trigger.is-empty .dp-trigger-text {
+  color: var(--color-text-faint);
+}
+
+.dp-trigger-icon {
+  color: var(--color-info);
+  flex-shrink: 0;
+}
+
+.dp-trigger-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp-trigger-caret {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.dp-hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dp-popover {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 120;
+  width: 282px;
+  padding: 12px;
+  border-radius: var(--radius-medium);
+  border: 1px solid var(--color-border-strong);
+  background: #ffffff;
+  box-shadow: 0 14px 34px rgba(14, 23, 38, 0.22);
+}
+
+.dp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.dp-nav-btn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-inset);
+  color: var(--color-text);
+  flex-shrink: 0;
+}
+
+.dp-nav-btn:hover:not(:disabled) {
+  background: #142136;
+  border-color: #142136;
+  color: #ffffff;
+}
+
+.dp-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.dp-selects {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dp-selects select {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 2px 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.dp-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.dp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.dp-empty {
+  height: 32px;
+}
+
+.dp-day {
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text);
+  display: grid;
+  place-items: center;
+}
+
+.dp-day:hover:not(:disabled) {
+  background: var(--color-info-soft);
+  border-color: var(--color-info-border);
+  color: var(--color-info);
+}
+
+.dp-day.is-today:not(.is-selected) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.dp-day.is-selected {
+  background: #142136;
+  border-color: #142136;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dp-day.is-past {
+  color: #94a3b8;
+  text-decoration: line-through;
+  background: #f1f5f9;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dp-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.dp-foot-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-inset);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dp-foot-btn:hover:not(:disabled) {
+  background: #142136;
+  border-color: #142136;
+  color: #ffffff;
+}
+
+.dp-foot-btn.is-muted {
+  background: transparent;
+  color: var(--color-text-muted);
+}

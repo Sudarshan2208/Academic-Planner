@@ -1,38 +1,133 @@
 :root {
-  /* Academic-Planner colors */
-  --color-canvas: #f5f6f2;
+  /* ========================================================================
+     HIGH-CONTRAST ARCHITECTURAL SLATE SYSTEM
+     Every layer is unmistakably separated on standard displays:
+       1. Dark Navy Rail        (#0e1726)
+       2. Cool Steel Top Bar    (#e3e9f2)
+       3. Slate Mist Canvas     (#d5dde8)
+       4. Deep Navy Page Header (#142136)
+       5. Pure White Cards      (#ffffff) with crisp borders (#b7c3d3)
+       6. Ice-Gray Inner Wells  (#edf2f7)
+     ======================================================================== */
+
+  /* Surface Hierarchy */
+  --color-canvas: #d5dde8;
+  --color-canvas-warm: #c9d3e1;
   --color-surface: #ffffff;
-  --color-sidebar: #262639;
+  --color-surface-raised: #ffffff;
+  --color-surface-inset: #edf2f7;
+  --color-surface-hover: #e4ebf3;
 
-  --color-primary: #6256c8;
-  --color-primary-hover: #4c42a6;
-  --color-accent: #d5e876;
+  /* Dark Navy Navigation Rail */
+  --color-sidebar: #0e1726;
+  --color-sidebar-surface: #162338;
+  --color-sidebar-border: rgba(255, 255, 255, 0.09);
+  --color-sidebar-text: #cbd5e1;
+  --color-sidebar-muted: #7f91aa;
+  --color-sidebar-active-bg: #1e314f;
+  --color-sidebar-active-ink: #ffffff;
+  --color-sidebar-marker: #e05a3a;
 
-  --color-text: #242535;
-  --color-text-secondary: #666879;
-  --color-text-muted: #9293a0;
-  --color-border: #e9eae5;
+  /* Primary & Accent Tokens */
+  --color-primary: #d94f30;
+  --color-primary-hover: #b83c20;
+  --color-primary-soft: #fdece8;
+  --color-primary-border: #f0b5a7;
+  --color-primary-ink: #a23218;
 
-  --color-success: #6b9873;
-  --color-warning: #d69359;
-  --color-danger: #c7775d;
+  --color-accent: #187a60;
+  --color-accent-deep: #115845;
+  --color-ochre: #b86c1a;
+  --color-ochre-hover: #965510;
+  --color-ochre-soft: #fbf0e1;
+  --color-ochre-border: #e6c28f;
 
-  /* Shared spacing */
+  /* Ink Hierarchy */
+  --color-text: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #55657a;
+  --color-text-faint: #77879c;
+
+  /* Crisp Borders */
+  --color-border: #b7c3d3;
+  --color-border-strong: #8ea0b8;
+  --color-border-subtle: #d8e0eb;
+
+  /* Semantic Colors */
+  --color-success: #157357;
+  --color-success-soft: #e3f4ee;
+  --color-success-border: #9bd1be;
+
+  --color-warning: #a85e10;
+  --color-warning-soft: #fcf0df;
+  --color-warning-border: #e5bd88;
+
+  --color-danger: #c02f25;
+  --color-danger-soft: #fce8e6;
+  --color-danger-border: #eaaca7;
+
+  --color-info: #1d5d96;
+  --color-info-soft: #e5eff9;
+  --color-info-border: #9ec0e0;
+
+  /* Domain Identity Colors */
+  --domain-overview: #2b5a8a;
+  --domain-work: #d94f30;
+  --domain-coursework: #c47314;
+  --domain-planner: #1f619e;
+  --domain-goals: #157357;
+  --domain-insights: #16726c;
+  --domain-sleep: #5b4791;
+  --domain-admin: #b45309;
+
+  /* Compact, Crisp Modern Typography (Manrope + JetBrains Mono) */
+  --font-heading: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Compact Type Scale */
+  --text-2xs: 0.65rem;     /* 10.4px */
+  --text-xs: 0.725rem;     /* 11.6px */
+  --text-sm: 0.8125rem;    /* 13px */
+  --text-base: 0.86rem;    /* 13.75px */
+  --text-md: 0.94rem;      /* 15px */
+  --text-lg: 1.05rem;      /* 16.8px */
+  --text-xl: 1.25rem;      /* 20px */
+  --text-2xl: 1.5rem;      /* 24px */
+  --text-display: clamp(1.5rem, 2.2vw, 1.85rem);
+
+  /* Spacing Scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
+  --space-10: 40px;
 
-  /* Rounded corners and shadows */
-  --radius-small: 7px;
-  --radius-medium: 11px;
-  --radius-large: 15px;
-  --shadow-card: 0 7px 24px rgba(39, 40, 55, 0.045);
+  /* Crisp Compact Corners */
+  --radius-xs: 4px;
+  --radius-small: 6px;
+  --radius-medium: 8px;
+  --radius-large: 10px;
+  --radius-xl: 12px;
+  --radius-full: 999px;
 
-  /* Fonts */
-  --font-body: "Segoe UI", Arial, sans-serif;
-  --font-heading: "Segoe UI", Arial, sans-serif;
+  /* Grounded Elevation (distinct white cards on slate canvas) */
+  --shadow-xs: 0 1px 2px rgba(14, 23, 38, 0.06);
+  --shadow-card: 0 1px 3px rgba(14, 23, 38, 0.07), 0 6px 16px rgba(14, 23, 38, 0.05);
+  --shadow-popover: 0 16px 38px rgba(14, 23, 38, 0.22);
+  --shadow-drawer: -14px 0 36px rgba(14, 23, 38, 0.22);
+
+  /* Layout */
+  --sidebar-width: 238px;
+  --topbar-height: 54px;
+  --content-max: 1340px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 130ms var(--ease-out);
+  --transition-base: 200ms var(--ease-out);
 }

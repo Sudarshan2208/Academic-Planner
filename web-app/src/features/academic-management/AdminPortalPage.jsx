@@ -1,1315 +1,1290 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useAuth } from '../../hooks/useAuth'
+import { useMemo, useState } from 'react'
+import { Icon } from '../../components/ui/Icon'
+import { DatePicker } from '../../components/ui/DatePicker'
+import { generateInviteCode } from '../../storage/portalStorage'
 import {
-  createAnnouncement,
-  createAssignment,
-  createDepartment,
-  createSubject,
-  deleteAnnouncement,
-  deleteAssignment,
-  deleteDepartment,
-  deleteSubject,
-  downloadAssignmentAttachment,
-  downloadSubmissionFile,
-  enrollStudentInSubject,
-  fetchAnnouncements,
-  fetchAssignments,
-  fetchDepartments,
-  fetchStudents,
-  fetchSubjectEnrollments,
-  fetchSubjects,
-  fetchSubmissionsForAdmin,
-  removeStudentEnrollment,
-  saveSubmissionFeedback,
-  toggleArchiveAssignment,
-  togglePublishAssignment,
-  updateAnnouncement,
-  updateAssignment,
-  updateDepartment,
-  updateSubject,
-  uploadAssignmentAttachment,
-} from '../../services/academicService'
+  formatDeadlineLabel,
+  formatMinutesAsDuration,
+  toISODate,
+} from '../../utils/taskAdapter'
 import './academicPortal.css'
 
-const TABS = [
-  'Departments',
-  'Subjects',
-  'Enrollments',
-  'Assignments',
-  'Submissions',
-  'Announcements',
-]
+export function AdminPortalPage({
+  portalData,
+  currentAccount = null,
+  onCreateAssignment,
+  onTogglePublishAssignment,
+  onToggleArchiveAssignment,
+  onGradeSubmission,
+  onCreateAnnouncement,
+  onAddSubject,
+  onDeleteSubject,
+  onCreateInviteCode,
+  onToggleInviteCode,
+}) {
+  const [tab, setTab] = useState('slots')
+  const [activeSubjectId, setActiveSubjectId] = useState('')
+  const [publishModalOpen, setPublishModalOpen] = useState(false)
+  const [addSubjectOpen, setAddSubjectOpen] = useState(false)
 
-export function AdminPortalPage() {
-  const { user, isAdmin } = useAuth()
-  const [activeTab, setActiveTab] = useState('Departments')
-  const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  // Submission Tracker Drawer (Who submitted vs. Who didn't)
+  const [trackingAssignmentId, setTrackingAssignmentId] = useState(null)
+  const [trackerFilter, setTrackerFilter] = useState('all') // 'all' | 'submitted' | 'pending' | 'graded'
+  const [trackerSearch, setTrackerSearch] = useState('')
 
-  const [departments, setDepartments] = useState([])
-  const [subjects, setSubjects] = useState([])
-  const [assignments, setAssignments] = useState([])
-  const [submissions, setSubmissions] = useState([])
-  const [announcements, setAnnouncements] = useState([])
-  const [students, setStudents] = useState([])
-  const [enrollments, setEnrollments] = useState([])
-
-  // Enrollment form
-  const [enrollSubjectId, setEnrollSubjectId] = useState('')
-  const [enrollStudentId, setEnrollStudentId] = useState('')
-  const [studentSearch, setStudentSearch] = useState('')
-
-  // Department form
-  const [deptEditId, setDeptEditId] = useState(null)
-  const [deptName, setDeptName] = useState('')
-  const [deptCode, setDeptCode] = useState('')
-
-  // Subject form
-  const [subjEditId, setSubjEditId] = useState(null)
-  const [subjDeptId, setSubjDeptId] = useState('')
-  const [subjName, setSubjName] = useState('')
-  const [subjCode, setSubjCode] = useState('')
-
-  // Assignment form
-  const [assignEditId, setAssignEditId] = useState(null)
-  const [assignSubjectId, setAssignSubjectId] = useState('')
-  const [assignTitle, setAssignTitle] = useState('')
-  const [assignDesc, setAssignDesc] = useState('')
-  const [assignInstructions, setAssignInstructions] = useState('')
-  const [assignEffort, setAssignEffort] = useState('60')
-  const [assignDueAt, setAssignDueAt] = useState('')
-  const [assignMaxScore, setAssignMaxScore] = useState('100')
-  const [assignPublished, setAssignPublished] = useState(false)
-  const [assignFile, setAssignFile] = useState(null)
-
-  // Feedback form
-  const [gradingSubId, setGradingSubId] = useState(null)
+  // Inline grading inside tracker drawer
+  const [reviewSub, setReviewSub] = useState(null)
   const [gradeScore, setGradeScore] = useState('')
-  const [gradeFeedback, setGradeFeedback] = useState('')
+  const [gradeText, setGradeText] = useState('')
 
-  // Announcement form
-  const [annEditId, setAnnEditId] = useState(null)
-  const [annTitle, setAnnTitle] = useState('')
-  const [annBody, setAnnBody] = useState('')
-  const [annDeptId, setAnnDeptId] = useState('')
+  // Invite codes
+  const [codeLabel, setCodeLabel] = useState('')
+  const [codePrefix, setCodePrefix] = useState(
+    () => currentAccount?.department?.slice(0, 4).toUpperCase() || ''
+  )
+  const [copiedId, setCopiedId] = useState(null)
 
-  const loadAll = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const [depts, subjs, assigns, subs, anns, studs, enrs] = await Promise.all([
-        fetchDepartments(),
-        fetchSubjects(),
-        fetchAssignments(),
-        fetchSubmissionsForAdmin(),
-        fetchAnnouncements(),
-        fetchStudents(),
-        fetchSubjectEnrollments(),
-      ])
-      setDepartments(depts)
-      setSubjects(subjs)
-      setAssignments(assigns)
-      setSubmissions(subs)
-      setAnnouncements(anns)
-      setStudents(studs)
-      setEnrollments(enrs)
-    } catch (err) {
-      setError(err.message || 'Failed to load academic data.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (isAdmin) {
-      loadAll()
-    }
-  }, [isAdmin, loadAll])
-
-  if (!isAdmin) {
-    return (
-      <div className="portal-card">
-        <p className="portal-banner portal-banner-error">
-          Access denied. Admin privileges are required.
-        </p>
-      </div>
-    )
-  }
-
-  function clearMessages() {
-    setError('')
-    setSuccess('')
-  }
-
-  // ---- Departments ----
-  async function handleDeptSubmit(e) {
-    e.preventDefault()
-    clearMessages()
-    if (!deptName.trim() || !deptCode.trim()) {
-      setError('Department name and code are required.')
-      return
-    }
-    setBusy(true)
-    try {
-      if (deptEditId) {
-        const updated = await updateDepartment(deptEditId, {
-          name: deptName,
-          code: deptCode,
-        })
-        setDepartments((prev) =>
-          prev.map((d) => (d.id === deptEditId ? updated : d))
-        )
-        setSuccess('Department updated.')
-      } else {
-        const created = await createDepartment({
-          name: deptName,
-          code: deptCode,
-        })
-        setDepartments((prev) => [...prev, created])
-        setSuccess('Department created.')
-      }
-      setDeptEditId(null)
-      setDeptName('')
-      setDeptCode('')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleDeptDelete(id) {
-    clearMessages()
-    setBusy(true)
-    try {
-      await deleteDepartment(id)
-      setDepartments((prev) => prev.filter((d) => d.id !== id))
-      setSuccess('Department deleted.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // ---- Subjects ----
-  async function handleSubjectSubmit(e) {
-    e.preventDefault()
-    clearMessages()
-    if (!subjDeptId || !subjName.trim() || !subjCode.trim()) {
-      setError('Department, subject name, and code are required.')
-      return
-    }
-    setBusy(true)
-    try {
-      if (subjEditId) {
-        const updated = await updateSubject(subjEditId, {
-          department_id: subjDeptId,
-          name: subjName,
-          code: subjCode,
-        })
-        setSubjects((prev) =>
-          prev.map((s) => (s.id === subjEditId ? updated : s))
-        )
-        setSuccess('Subject updated.')
-      } else {
-        const created = await createSubject({
-          department_id: subjDeptId,
-          name: subjName,
-          code: subjCode,
-        })
-        setSubjects((prev) => [...prev, created])
-        setSuccess('Subject created.')
-      }
-      setSubjEditId(null)
-      setSubjDeptId('')
-      setSubjName('')
-      setSubjCode('')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleSubjectDelete(id) {
-    clearMessages()
-    setBusy(true)
-    try {
-      await deleteSubject(id)
-      setSubjects((prev) => prev.filter((s) => s.id !== id))
-      setSuccess('Subject deleted.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // ---- Assignments ----
-  async function handleAssignmentSubmit(e) {
-    e.preventDefault()
-    clearMessages()
-    if (!assignSubjectId || !assignTitle.trim() || !assignDueAt) {
-      setError('Subject, title, and deadline are required.')
-      return
-    }
-    const dueDate = new Date(assignDueAt)
-    if (Number.isNaN(dueDate.getTime()) || dueDate <= new Date()) {
-      setError('Assignment deadline must be in the future.')
-      return
-    }
-    setBusy(true)
-    try {
-      const isoDue = dueDate.toISOString()
-      let attachmentPath
-      if (assignFile) {
-        attachmentPath = await uploadAssignmentAttachment(assignSubjectId, assignFile)
-      }
-
-      if (assignEditId) {
-        const updated = await updateAssignment(assignEditId, {
-          subject_id: assignSubjectId,
-          title: assignTitle,
-          description: assignDesc,
-          instructions: assignInstructions,
-          estimated_effort_minutes: assignEffort,
-          due_at: isoDue,
-          max_score: assignMaxScore,
-          is_published: assignPublished,
-          attachment_path: attachmentPath,
-        })
-        setAssignments((prev) =>
-          prev.map((a) => (a.id === assignEditId ? updated : a))
-        )
-        setSuccess('Assignment updated.')
-      } else {
-        const created = await createAssignment({
-          subject_id: assignSubjectId,
-          title: assignTitle,
-          description: assignDesc,
-          instructions: assignInstructions,
-          estimated_effort_minutes: assignEffort,
-          due_at: isoDue,
-          max_score: assignMaxScore,
-          is_published: assignPublished,
-          attachment_path: attachmentPath || null,
-          created_by: user.id,
-        })
-        setAssignments((prev) => [...prev, created])
-        setSuccess('Assignment created.')
-      }
-      setAssignEditId(null)
-      setAssignSubjectId('')
-      setAssignTitle('')
-      setAssignDesc('')
-      setAssignInstructions('')
-      setAssignEffort('60')
-      setAssignDueAt('')
-      setAssignMaxScore('100')
-      setAssignPublished(false)
-      setAssignFile(null)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleToggleArchive(assignment) {
-    clearMessages()
-    setBusy(true)
-    try {
-      const updated = await toggleArchiveAssignment(
-        assignment.id,
-        !assignment.is_archived
-      )
-      setAssignments((prev) =>
-        prev.map((a) => (a.id === assignment.id ? updated : a))
-      )
-      setSuccess(
-        updated.is_archived ? 'Assignment archived.' : 'Assignment restored.'
-      )
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleTogglePublish(assignment) {
-    clearMessages()
-    setBusy(true)
-    try {
-      const updated = await togglePublishAssignment(
-        assignment.id,
-        !assignment.is_published
-      )
-      setAssignments((prev) =>
-        prev.map((a) => (a.id === assignment.id ? updated : a))
-      )
-      setSuccess(
-        updated.is_published
-          ? 'Assignment published.'
-          : 'Assignment unpublished (draft).'
-      )
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleAssignmentDelete(id) {
-    clearMessages()
-    setBusy(true)
-    try {
-      await deleteAssignment(id)
-      setAssignments((prev) => prev.filter((a) => a.id !== id))
-      setSuccess('Assignment deleted.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // ---- Submissions & Grading ----
-  async function handleDownload(documentPath) {
-    clearMessages()
-    try {
-      await downloadSubmissionFile(documentPath)
-    } catch (err) {
-      setError(err.message || 'Unable to download file.')
-    }
-  }
-
-  async function handleGradeSubmit(e) {
-    e.preventDefault()
-    clearMessages()
-    if (!gradingSubId || !gradeFeedback.trim()) {
-      setError('Feedback text is required.')
-      return
-    }
-    setBusy(true)
-    try {
-      await saveSubmissionFeedback({
-        submissionId: gradingSubId,
-        reviewerId: user.id,
-        score: gradeScore,
-        feedbackText: gradeFeedback,
-      })
-      await loadAll()
-      setGradingSubId(null)
-      setGradeScore('')
-      setGradeFeedback('')
-      setSuccess('Submission graded and feedback saved.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // ---- Announcements ----
-  async function handleAnnouncementSubmit(e) {
-    e.preventDefault()
-    clearMessages()
-    if (!annTitle.trim() || !annBody.trim()) {
-      setError('Announcement title and body are required.')
-      return
-    }
-    setBusy(true)
-    try {
-      if (annEditId) {
-        const updated = await updateAnnouncement(annEditId, {
-          title: annTitle,
-          body: annBody,
-          department_id: annDeptId || null,
-        })
-        setAnnouncements((prev) =>
-          prev.map((a) => (a.id === annEditId ? updated : a))
-        )
-        setSuccess('Announcement updated.')
-      } else {
-        const created = await createAnnouncement({
-          title: annTitle,
-          body: annBody,
-          department_id: annDeptId || null,
-          created_by: user.id,
-        })
-        setAnnouncements((prev) => [created, ...prev])
-        setSuccess('Announcement published.')
-      }
-      setAnnEditId(null)
-      setAnnTitle('')
-      setAnnBody('')
-      setAnnDeptId('')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleAnnouncementDelete(id) {
-    clearMessages()
-    setBusy(true)
-    try {
-      await deleteAnnouncement(id)
-      setAnnouncements((prev) => prev.filter((a) => a.id !== id))
-      setSuccess('Announcement deleted.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // ---- Enrollments ----
-  async function handleEnrollSubmit(e) {
-    e.preventDefault()
-    clearMessages()
-    if (!enrollSubjectId || !enrollStudentId) {
-      setError('Please select both a subject and a student.')
-      return
-    }
-    setBusy(true)
-    try {
-      const created = await enrollStudentInSubject({
-        subject_id: enrollSubjectId,
-        student_id: enrollStudentId,
-      })
-      setEnrollments((prev) => [created, ...prev])
-      setEnrollStudentId('')
-      setSuccess('Student enrolled in subject.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleRemoveEnrollment(id) {
-    clearMessages()
-    setBusy(true)
-    try {
-      await removeStudentEnrollment(id)
-      setEnrollments((prev) => prev.filter((e) => e.id !== id))
-      setSuccess('Student removed from subject.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const filteredStudents = students.filter((st) => {
-    const q = studentSearch.trim().toLowerCase()
-    if (!q) return true
-    return (
-      (st.full_name || '').toLowerCase().includes(q) ||
-      (st.email || '').toLowerCase().includes(q) ||
-      (st.student_identifier || '').toLowerCase().includes(q)
-    )
+  // Forms
+  const [asgForm, setAsgForm] = useState({
+    subject_id: '',
+    title: '',
+    type: 'Assignment',
+    dueDate: '',
+    estimatedHours: '2',
+    max_score: '40',
+    description: '',
+    instructions: '',
+    attachment_name: '',
+    is_published: true,
+  })
+  const [asgError, setAsgError] = useState('')
+  const [subjForm, setSubjForm] = useState({ name: '', code: '', credits: '3', instructor: '' })
+  const [annForm, setAnnForm] = useState({
+    subject_id: '',
+    title: '',
+    body: '',
+    pinned: false,
   })
 
-  const visibleEnrollments = enrollSubjectId
-    ? enrollments.filter((e) => e.subject_id === enrollSubjectId)
-    : enrollments
+  const inviteCodes = useMemo(
+    () => portalData.inviteCodes || [],
+    [portalData.inviteCodes]
+  )
+
+  const selectedSubject = useMemo(() => {
+    if (portalData.subjects.length === 0) return null
+    return (
+      portalData.subjects.find((s) => s.id === activeSubjectId) ||
+      portalData.subjects[0]
+    )
+  }, [portalData.subjects, activeSubjectId])
+
+  const students = useMemo(() => portalData.students || [], [portalData.students])
+
+  const metrics = useMemo(() => {
+    const published = portalData.assignments.filter((a) => a.is_published && !a.is_archived)
+    const pendingReviews = portalData.submissions.filter((s) => s.status !== 'graded')
+    const totalExpected = students.length * published.length
+    const totalSubmitted = portalData.submissions.filter((s) =>
+      published.some((a) => a.id === s.assignment_id)
+    ).length
+    const notSubmittedTotal = Math.max(0, totalExpected - totalSubmitted)
+
+    const bySubject = portalData.subjects.map((subj) => {
+      const subjPublished = portalData.assignments.filter(
+        (a) => a.subject_id === subj.id && a.is_published && !a.is_archived
+      )
+      const subjAll = portalData.assignments.filter((a) => a.subject_id === subj.id)
+      const asgIds = new Set(subjPublished.map((a) => a.id))
+      const expected = students.length * subjPublished.length
+      const received = portalData.submissions.filter((s) => asgIds.has(s.assignment_id)).length
+      const rate = expected > 0 ? Math.min(100, Math.round((received / expected) * 100)) : 0
+      return {
+        subj,
+        publishedCount: subjPublished.length,
+        totalCount: subjAll.length,
+        received,
+        expected,
+        rate,
+      }
+    })
+
+    return {
+      subjectCount: portalData.subjects.length,
+      studentCount: students.length,
+      publishedCount: published.length,
+      pendingReviewsCount: pendingReviews.length,
+      notSubmittedTotal,
+      activeCodesCount: inviteCodes.filter((c) => c.active).length,
+      bySubject,
+    }
+  }, [portalData, students, inviteCodes])
+
+  // Helper: per-assignment submission vs missing breakdown
+  function getAssignmentStats(assignmentId) {
+    const subs = portalData.submissions.filter((s) => s.assignment_id === assignmentId)
+    const submittedIds = new Set(subs.map((s) => s.student_id))
+    const missingCount = students.filter((st) => !submittedIds.has(st.id)).length
+    const gradedCount = subs.filter((s) => s.status === 'graded').length
+    const total = Math.max(students.length, subs.length)
+    const pct = total > 0 ? Math.round((subs.length / total) * 100) : 0
+    return {
+      subs,
+      submittedCount: subs.length,
+      missingCount,
+      gradedCount,
+      total,
+      pct,
+    }
+  }
+
+  const trackedAssignment = useMemo(
+    () => portalData.assignments.find((a) => a.id === trackingAssignmentId) || null,
+    [portalData.assignments, trackingAssignmentId]
+  )
+
+  const trackerRows = useMemo(() => {
+    if (!trackedAssignment) return []
+    const subs = portalData.submissions.filter(
+      (s) => s.assignment_id === trackedAssignment.id
+    )
+    const subByStudentId = new Map(subs.map((s) => [s.student_id, s]))
+
+    const combined = students.map((st) => {
+      const sub = subByStudentId.get(st.id) || null
+      return {
+        key: st.id,
+        name: st.full_name,
+        email: st.email,
+        usn: st.student_identifier || '—',
+        submission: sub,
+        state: sub ? (sub.status === 'graded' ? 'graded' : 'submitted') : 'pending',
+      }
+    })
+
+    // Include any submissions whose student record isn't in students list yet
+    subs.forEach((sub) => {
+      if (!students.some((st) => st.id === sub.student_id)) {
+        combined.push({
+          key: sub.id,
+          name: sub.student_name || 'Student',
+          email: '',
+          usn: sub.student_identifier || '—',
+          submission: sub,
+          state: sub.status === 'graded' ? 'graded' : 'submitted',
+        })
+      }
+    })
+
+    const q = trackerSearch.trim().toLowerCase()
+    return combined.filter((row) => {
+      if (trackerFilter === 'submitted' && !row.submission) return false
+      if (trackerFilter === 'pending' && row.submission) return false
+      if (trackerFilter === 'graded' && row.state !== 'graded') return false
+      if (q) {
+        const hay = `${row.name} ${row.usn} ${row.email}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+  }, [trackedAssignment, portalData.submissions, students, trackerFilter, trackerSearch])
+
+  function openPublishForSubject(subjectId) {
+    setAsgError('')
+    setAsgForm({
+      subject_id: subjectId || selectedSubject?.id || portalData.subjects[0]?.id || '',
+      title: '',
+      type: 'Assignment',
+      dueDate: '',
+      estimatedHours: '2',
+      max_score: '40',
+      description: '',
+      instructions: '',
+      attachment_name: '',
+      is_published: true,
+    })
+    setPublishModalOpen(true)
+  }
+
+  function submitNewAssignment(e) {
+    e.preventDefault()
+    setAsgError('')
+    const todayISO = toISODate(new Date())
+    if (!asgForm.subject_id) {
+      setAsgError('Select a subject slot.')
+      return
+    }
+    if (!asgForm.title.trim()) {
+      setAsgError('Enter a work title.')
+      return
+    }
+    if (!asgForm.dueDate) {
+      setAsgError('Choose a deadline date from the calendar.')
+      return
+    }
+    if (asgForm.dueDate < todayISO) {
+      setAsgError('Due date cannot be in the past.')
+      return
+    }
+    onCreateAssignment?.({
+      subject_id: asgForm.subject_id,
+      title: asgForm.title.trim(),
+      description: asgForm.description.trim(),
+      instructions: asgForm.instructions.trim() || asgForm.description.trim(),
+      due_at: `${asgForm.dueDate}T23:59:00`,
+      estimated_effort_minutes: Math.round((Number(asgForm.estimatedHours) || 2) * 60),
+      max_score: Number(asgForm.max_score) || 100,
+      type: asgForm.type,
+      attachment_name: asgForm.attachment_name || '',
+      is_published: asgForm.is_published,
+    })
+    setActiveSubjectId(asgForm.subject_id)
+    setPublishModalOpen(false)
+  }
+
+  function submitNewSubject(e) {
+    e.preventDefault()
+    if (!subjForm.name.trim() || !subjForm.code.trim()) return
+    onAddSubject?.({
+      name: subjForm.name.trim(),
+      code: subjForm.code.trim().toUpperCase(),
+      credits: Number(subjForm.credits) || 3,
+      instructor: subjForm.instructor.trim() || currentAccount?.fullName || 'Faculty',
+      department_id: portalData.departments[0]?.id || 'dept-main',
+    })
+    setSubjForm({ name: '', code: '', credits: '3', instructor: '' })
+    setAddSubjectOpen(false)
+  }
+
+  function handleGenerateCode(e) {
+    e.preventDefault()
+    const code = generateInviteCode(codePrefix || currentAccount?.department || 'GEN')
+    onCreateInviteCode?.({
+      id: `code-${Date.now()}`,
+      code,
+      label: codeLabel.trim() || 'Student Cohort',
+      institution: currentAccount?.institution || '',
+      createdBy: currentAccount?.fullName || 'Admin',
+      createdAt: new Date().toISOString(),
+      active: true,
+      usedCount: 0,
+    })
+    setCodeLabel('')
+  }
+
+  function handleCopyCode(item) {
+    navigator.clipboard?.writeText(item.code).catch(() => {})
+    setCopiedId(item.id)
+    window.setTimeout(() => setCopiedId(null), 1600)
+  }
+
+  function submitAnnouncement(e) {
+    e.preventDefault()
+    if (!annForm.title.trim() || !annForm.body.trim()) return
+    onCreateAnnouncement?.({
+      ...annForm,
+      subject_id: annForm.subject_id || '',
+    })
+    setAnnForm({ subject_id: '', title: '', body: '', pinned: false })
+  }
+
+  function openGrading(sub) {
+    setReviewSub(sub)
+    setGradeScore(sub.feedback ? String(sub.feedback.score) : '')
+    setGradeText(sub.feedback?.feedback_text || '')
+  }
+
+  function saveGrade(e) {
+    e.preventDefault()
+    if (!reviewSub) return
+    const asg = portalData.assignments.find((a) => a.id === reviewSub.assignment_id)
+    const max = asg?.max_score || 100
+    const numeric = Math.max(0, Math.min(max, Number(gradeScore) || 0))
+    onGradeSubmission?.(reviewSub.id, numeric, gradeText.trim())
+    setReviewSub(null)
+  }
+
+  const slotAssignments = selectedSubject
+    ? portalData.assignments
+        .filter((a) => a.subject_id === selectedSubject.id)
+        .sort((a, b) => (a.due_at || '').localeCompare(b.due_at || ''))
+    : []
 
   return (
-    <div className="portal-container">
-      <div className="portal-header">
-        <div>
-          <h1 className="portal-title">Admin Academic Management</h1>
-          <p className="portal-subtitle">
-            Manage departments, subjects, assignments, student submissions, and announcements.
+    <section className="portal-page">
+      <header className="page-header is-admin">
+        <div className="page-header-copy">
+          <p className="eyebrow">
+            {currentAccount?.institution || 'Faculty & Administration Console'}
+          </p>
+          <h1>Admin Console</h1>
+          <p>
+            Publish work inside subject slots and track exactly which students have submitted and who hasn&apos;t.
           </p>
         </div>
-        <button type="button" className="portal-btn" onClick={loadAll} disabled={loading}>
-          {loading ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <div className="page-header-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setAddSubjectOpen(true)}
+          >
+            <Icon name="plus" size={14} />
+            New subject slot
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={portalData.subjects.length === 0}
+            onClick={() => openPublishForSubject(selectedSubject?.id)}
+          >
+            <Icon name="upload" size={14} />
+            Publish work
+          </button>
+        </div>
+      </header>
+
+      <div className="portal-kpi-strip">
+        <div className="portal-kpi-cell">
+          <span>Subject Slots</span>
+          <strong className="font-mono">{metrics.subjectCount}</strong>
+        </div>
+        <div className="portal-kpi-cell">
+          <span>Published Work</span>
+          <strong className="font-mono">{metrics.publishedCount}</strong>
+        </div>
+        <div className="portal-kpi-cell">
+          <span>Students Joined</span>
+          <strong className="font-mono">{metrics.studentCount}</strong>
+        </div>
+        <div className="portal-kpi-cell">
+          <span>Missing Submissions</span>
+          <strong
+            className="font-mono"
+            style={{ color: metrics.notSubmittedTotal > 0 ? 'var(--color-danger)' : 'var(--color-success)' }}
+          >
+            {metrics.notSubmittedTotal}
+          </strong>
+        </div>
       </div>
 
       <div className="portal-tabs" role="tablist">
-        {TABS.map((tab) => (
+        {[
+          ['slots', 'Subject Slots & Tracking', portalData.subjects.length],
+          ['codes', 'Invite Codes', metrics.activeCodesCount],
+          ['announcements', 'Announcements', portalData.announcements.length],
+          ['analytics', 'Analytics', null],
+        ].map(([id, label, count]) => (
           <button
-            key={tab}
+            key={id}
             type="button"
             role="tab"
-            aria-selected={activeTab === tab}
-            className={`portal-tab ${activeTab === tab ? 'is-active' : ''}`}
-            onClick={() => {
-              setActiveTab(tab)
-              clearMessages()
-            }}
+            aria-selected={tab === id}
+            className={`portal-tab ${tab === id ? 'is-active' : ''}`}
+            onClick={() => setTab(id)}
           >
-            {tab}
+            {label}
+            {count !== null && <span className="portal-tab-count">{count}</span>}
           </button>
         ))}
       </div>
 
-      {error && <div className="portal-banner portal-banner-error">{error}</div>}
-      {success && <div className="portal-banner portal-banner-success">{success}</div>}
+      {/* MAIN WORKFLOW: SUBJECT SLOTS + PUBLISH WORK + TRACK SUBMISSIONS */}
+      {tab === 'slots' && (
+        portalData.subjects.length === 0 ? (
+          <div className="portal-empty-hero folio-card">
+            <Icon name="coursework" size={28} />
+            <h2>Create your first Subject Slot</h2>
+            <p>
+              Each subject (e.g., CS-301 Data Structures, CS-304 DBMS) gets its own slot where you publish assignments, labs, tests, or projects and track who submitted and who didn&apos;t.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setAddSubjectOpen(true)}
+            >
+              <Icon name="plus" size={14} />
+              Add first subject slot
+            </button>
+          </div>
+        ) : (
+          <div className="slot-workspace">
+            {/* LEFT: SUBJECT SLOT LIST */}
+            <aside className="slot-sidebar folio-card" aria-label="Subject slots">
+              <div className="slot-sidebar-head">
+                <strong>Subject Slots</strong>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setAddSubjectOpen(true)}
+                >
+                  <Icon name="plus" size={12} />
+                  Add
+                </button>
+              </div>
 
-      {loading ? (
-        <div className="portal-card">Loading academic records...</div>
-      ) : (
-        <>
-          {activeTab === 'Departments' && (
-            <div className="portal-grid portal-grid-split">
-              <div className="portal-card">
-                <h2>{deptEditId ? 'Edit Department' : 'New Department'}</h2>
-                <form className="portal-form" onSubmit={handleDeptSubmit}>
-                  <div className="portal-field">
-                    <label htmlFor="dept-name">Department Name</label>
-                    <input
-                      id="dept-name"
-                      value={deptName}
-                      onChange={(e) => setDeptName(e.target.value)}
-                      placeholder="Computer Science"
-                      required
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="dept-code">Code</label>
-                    <input
-                      id="dept-code"
-                      value={deptCode}
-                      onChange={(e) => setDeptCode(e.target.value)}
-                      placeholder="CS"
-                      required
-                    />
-                  </div>
-                  <div className="portal-actions">
-                    <button type="submit" className="portal-btn portal-btn-primary" disabled={busy}>
-                      {deptEditId ? 'Update' : 'Create'}
+              <div className="slot-list">
+                {metrics.bySubject.map(({ subj, publishedCount, received, expected, rate }) => {
+                  const isActive = selectedSubject?.id === subj.id
+                  return (
+                    <button
+                      type="button"
+                      key={subj.id}
+                      className={`slot-item ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setActiveSubjectId(subj.id)}
+                    >
+                      <div className="slot-item-top">
+                        <span className="subject-card-code">{subj.code}</span>
+                        <span className="font-mono slot-item-count">
+                          {publishedCount} work{publishedCount === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      <strong className="slot-item-name">{subj.name}</strong>
+                      <div className="slot-item-bar-row">
+                        <div className="slot-mini-bar">
+                          <div style={{ width: `${rate}%` }} />
+                        </div>
+                        <span className="font-mono">
+                          {expected > 0 ? `${received}/${expected}` : '—'}
+                        </span>
+                      </div>
                     </button>
-                    {deptEditId && (
+                  )
+                })}
+              </div>
+            </aside>
+
+            {/* RIGHT: SELECTED SUBJECT SLOT WORK BOARD */}
+            {selectedSubject && (
+              <div className="slot-board folio-card">
+                <div className="slot-board-head">
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                      <span className="subject-card-code">{selectedSubject.code}</span>
+                      <span className="badge">{selectedSubject.credits} credits</span>
+                      <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                        {selectedSubject.instructor}
+                      </span>
+                    </div>
+                    <h2>{selectedSubject.name}</h2>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => openPublishForSubject(selectedSubject.id)}
+                    >
+                      <Icon name="plus" size={13} />
+                      Publish work in {selectedSubject.code}
+                    </button>
+                    {onDeleteSubject && (
                       <button
                         type="button"
-                        className="portal-btn"
-                        onClick={() => {
-                          setDeptEditId(null)
-                          setDeptName('')
-                          setDeptCode('')
-                        }}
+                        className="btn btn-danger-ghost btn-sm"
+                        onClick={() => onDeleteSubject(selectedSubject.id)}
+                        title="Remove subject slot"
                       >
-                        Cancel
+                        <Icon name="trash" size={13} />
                       </button>
                     )}
                   </div>
-                </form>
-              </div>
+                </div>
 
-              <div className="portal-card">
-                <h2>Departments ({departments.length})</h2>
-                {departments.length === 0 ? (
-                  <p className="portal-empty">No departments created yet.</p>
+                {slotAssignments.length === 0 ? (
+                  <div className="panel-empty-box" style={{ margin: '16px 0 4px' }}>
+                    <p>No work published inside <strong>{selectedSubject.code}</strong> yet.</p>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => openPublishForSubject(selectedSubject.id)}
+                    >
+                      <Icon name="upload" size={13} />
+                      Publish first assignment / lab
+                    </button>
+                  </div>
                 ) : (
-                  <div className="portal-list">
-                    {departments.map((d) => (
-                      <div key={d.id} className="portal-item">
-                        <div className="portal-item-top">
-                          <div>
-                            <div className="portal-item-title">{d.name}</div>
-                            <div className="portal-item-meta">Code: {d.code}</div>
-                          </div>
-                          <div className="portal-actions">
+                  <div className="slot-work-list">
+                    {slotAssignments.map((asg) => {
+                      const stats = getAssignmentStats(asg.id)
+                      return (
+                        <article className="slot-work-card" key={asg.id}>
+                          <div className="slot-work-top">
+                            <div className="slot-work-title-group">
+                              <div className="slot-work-badges">
+                                <span className="badge badge-info">{asg.type}</span>
+                                {asg.is_archived ? (
+                                  <span className="badge">Archived</span>
+                                ) : asg.is_published ? (
+                                  <span className="badge badge-success">Published</span>
+                                ) : (
+                                  <span className="badge badge-warning">Draft</span>
+                                )}
+                                <span className="badge font-mono">
+                                  {formatDeadlineLabel(asg.due_at?.slice(0, 10))}
+                                </span>
+                                <span className="badge font-mono">{asg.max_score} pts</span>
+                              </div>
+                              <h3>{asg.title}</h3>
+                              {asg.description && <p>{asg.description}</p>}
+                            </div>
+
                             <button
                               type="button"
-                              className="portal-btn"
+                              className="btn btn-primary btn-sm"
                               onClick={() => {
-                                setDeptEditId(d.id)
-                                setDeptName(d.name)
-                                setDeptCode(d.code)
+                                setTrackerFilter('all')
+                                setTrackerSearch('')
+                                setTrackingAssignmentId(asg.id)
                               }}
                             >
-                              Edit
+                              Track Submissions
+                            </button>
+                          </div>
+
+                          {/* Submission vs Missing Progress Bar */}
+                          <div className="slot-tracker-bar">
+                            <div className="slot-tracker-stats font-mono">
+                              <span className="text-success">
+                                <strong>{stats.submittedCount}</strong> Submitted
+                              </span>
+                              <span className={stats.missingCount > 0 ? 'text-danger' : 'text-muted'}>
+                                <strong>{stats.missingCount}</strong> Not submitted
+                              </span>
+                              <span>
+                                <strong>{stats.gradedCount}</strong> Graded
+                              </span>
+                              <span style={{ marginLeft: 'auto' }}>
+                                {stats.pct}% complete
+                              </span>
+                            </div>
+                            <div className="slot-progress-track">
+                              <div
+                                className="slot-progress-fill"
+                                style={{ width: `${stats.pct}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="slot-work-actions">
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => onTogglePublishAssignment?.(asg.id)}
+                            >
+                              {asg.is_published ? 'Move to draft' : 'Publish now'}
                             </button>
                             <button
                               type="button"
-                              className="portal-btn portal-btn-danger"
-                              onClick={() => handleDeptDelete(d.id)}
-                              disabled={busy}
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => onToggleArchiveAssignment?.(asg.id)}
                             >
-                              Delete
+                              {asg.is_archived ? 'Restore' : 'Archive'}
                             </button>
+                            <span
+                              className="font-mono"
+                              style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--color-text-muted)' }}
+                            >
+                              Due {asg.due_at?.slice(0, 10)} · {formatMinutesAsDuration(asg.estimated_effort_minutes || 120)} est.
+                            </span>
                           </div>
-                        </div>
-                      </div>
-                    ))}
+                        </article>
+                      )
+                    })}
                   </div>
                 )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        )
+      )}
 
-          {activeTab === 'Subjects' && (
-            <div className="portal-grid portal-grid-split">
-              <div className="portal-card">
-                <h2>{subjEditId ? 'Edit Subject' : 'New Subject'}</h2>
-                <form className="portal-form" onSubmit={handleSubjectSubmit}>
-                  <div className="portal-field">
-                    <label htmlFor="subj-dept">Department</label>
-                    <select
-                      id="subj-dept"
-                      value={subjDeptId}
-                      onChange={(e) => setSubjDeptId(e.target.value)}
-                      required
-                    >
-                      <option value="">Select department</option>
-                      {departments.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name} ({d.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="subj-name">Subject Name</label>
-                    <input
-                      id="subj-name"
-                      value={subjName}
-                      onChange={(e) => setSubjName(e.target.value)}
-                      placeholder="Data Structures"
-                      required
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="subj-code">Code</label>
-                    <input
-                      id="subj-code"
-                      value={subjCode}
-                      onChange={(e) => setSubjCode(e.target.value)}
-                      placeholder="CS201"
-                      required
-                    />
-                  </div>
-                  <div className="portal-actions">
-                    <button type="submit" className="portal-btn portal-btn-primary" disabled={busy}>
-                      {subjEditId ? 'Update' : 'Create'}
-                    </button>
-                    {subjEditId && (
+      {/* INVITE CODES TAB */}
+      {tab === 'codes' && (
+        <div className="portal-split">
+          <form className="portal-card portal-form-stack" onSubmit={handleGenerateCode}>
+            <div>
+              <p className="eyebrow">Student onboarding</p>
+              <h3>Generate Join Code</h3>
+            </div>
+            <p className="portal-card-desc">
+              Students entering this code during sign-up automatically appear in your Subject Slot submission trackers.
+            </p>
+            <label className="field-label">
+              Department / Prefix (2–4 letters)
+              <input
+                className="field-input font-mono"
+                value={codePrefix}
+                maxLength={4}
+                onChange={(e) => setCodePrefix(e.target.value.toUpperCase())}
+                placeholder="e.g., CSE"
+              />
+            </label>
+            <label className="field-label">
+              Batch / Cohort Label
+              <input
+                className="field-input"
+                value={codeLabel}
+                onChange={(e) => setCodeLabel(e.target.value)}
+                placeholder="e.g., Semester V — Section A"
+              />
+            </label>
+            <button type="submit" className="btn btn-primary">
+              <Icon name="plus" size={14} />
+              Generate new code
+            </button>
+          </form>
+
+          <div className="portal-card">
+            <div>
+              <p className="eyebrow">Issued codes</p>
+              <h3>Active &amp; Revoked Codes</h3>
+            </div>
+            {inviteCodes.length === 0 ? (
+              <p className="portal-card-desc">No invite codes generated yet.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {inviteCodes.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '12px 14px',
+                      border: '1px solid var(--color-border)',
+                      borderRadius: 'var(--radius-small)',
+                      borderLeft: `3.5px solid ${item.active ? 'var(--color-success)' : 'var(--color-text-muted)'}`,
+                      background: 'var(--color-surface-inset)',
+                    }}
+                  >
+                    <div>
+                      <strong className="font-mono" style={{ fontSize: '16px', letterSpacing: '0.08em', display: 'block' }}>
+                        {item.code}
+                      </strong>
+                      <span style={{ fontSize: '11.5px', color: 'var(--color-text-muted)' }}>
+                        {item.label} · {item.usedCount || 0} joined
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
                       <button
                         type="button"
-                        className="portal-btn"
-                        onClick={() => {
-                          setSubjEditId(null)
-                          setSubjDeptId('')
-                          setSubjName('')
-                          setSubjCode('')
-                        }}
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => handleCopyCode(item)}
                       >
-                        Cancel
+                        {copiedId === item.id ? 'Copied' : 'Copy'}
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => onToggleInviteCode?.(item.id)}
+                      >
+                        {item.active ? 'Revoke' : 'Reactivate'}
+                      </button>
+                    </div>
                   </div>
-                </form>
+                ))}
               </div>
+            )}
+          </div>
+        </div>
+      )}
 
-              <div className="portal-card">
-                <h2>Subjects ({subjects.length})</h2>
-                {subjects.length === 0 ? (
-                  <p className="portal-empty">No subjects created yet.</p>
-                ) : (
-                  <div className="portal-list">
-                    {subjects.map((s) => (
-                      <div key={s.id} className="portal-item">
-                        <div className="portal-item-top">
-                          <div>
-                            <div className="portal-item-title">
-                              {s.name} ({s.code})
-                            </div>
-                            <div className="portal-item-meta">
-                              Department: {s.departments?.name || '—'}
-                            </div>
-                          </div>
-                          <div className="portal-actions">
-                            <button
-                              type="button"
-                              className="portal-btn"
-                              onClick={() => {
-                                setSubjEditId(s.id)
-                                setSubjDeptId(s.department_id)
-                                setSubjName(s.name)
-                                setSubjCode(s.code)
-                              }}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="portal-btn portal-btn-danger"
-                              onClick={() => handleSubjectDelete(s.id)}
-                              disabled={busy}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+      {/* ANNOUNCEMENTS TAB */}
+      {tab === 'announcements' && (
+        <div className="portal-split">
+          <form className="portal-card portal-form-stack" onSubmit={submitAnnouncement}>
+            <div>
+              <p className="eyebrow">Broadcast notice</p>
+              <h3>Post Announcement</h3>
             </div>
-          )}
+            <label className="field-label">
+              Subject Slot (optional)
+              <select
+                className="field-select"
+                value={annForm.subject_id}
+                onChange={(e) => setAnnForm((p) => ({ ...p, subject_id: e.target.value }))}
+              >
+                <option value="">General Notice</option>
+                {portalData.subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.code} — {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field-label">
+              Headline
+              <input
+                className="field-input"
+                value={annForm.title}
+                onChange={(e) => setAnnForm((p) => ({ ...p, title: e.target.value }))}
+                placeholder="Notice title"
+                required
+              />
+            </label>
+            <label className="field-label">
+              Message
+              <textarea
+                className="field-textarea"
+                value={annForm.body}
+                onChange={(e) => setAnnForm((p) => ({ ...p, body: e.target.value }))}
+                placeholder="Announcement details…"
+                required
+              />
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+              <input
+                type="checkbox"
+                checked={annForm.pinned}
+                onChange={(e) => setAnnForm((p) => ({ ...p, pinned: e.target.checked }))}
+              />
+              Pin announcement
+            </label>
+            <button type="submit" className="btn btn-primary">
+              <Icon name="megaphone" size={14} />
+              Publish announcement
+            </button>
+          </form>
 
-          {activeTab === 'Enrollments' && (
-            <div className="portal-grid portal-grid-split">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {portalData.announcements.length === 0 ? (
               <div className="portal-card">
-                <h2>Enroll Student</h2>
-                <form className="portal-form" onSubmit={handleEnrollSubmit}>
-                  <div className="portal-field">
-                    <label htmlFor="enroll-subject">Subject</label>
-                    <select
-                      id="enroll-subject"
-                      value={enrollSubjectId}
-                      onChange={(e) => setEnrollSubjectId(e.target.value)}
-                      required
-                    >
-                      <option value="">Select subject</option>
-                      {subjects.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.code} — {s.name}
-                        </option>
-                      ))}
-                    </select>
+                <p className="portal-card-desc">No announcements published yet.</p>
+              </div>
+            ) : (
+              portalData.announcements.map((ann) => (
+                <article
+                  key={ann.id}
+                  className={`portal-ann-card folio-card ${ann.pinned ? 'is-pinned' : ''}`}
+                >
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <span className="subject-card-code">{ann.subjectCode}</span>
+                    {ann.pinned && <span className="badge badge-warning">Pinned</span>}
                   </div>
-                  <div className="portal-field">
-                    <label htmlFor="enroll-search">Search Student</label>
-                    <input
-                      id="enroll-search"
-                      type="text"
-                      value={studentSearch}
-                      onChange={(e) => setStudentSearch(e.target.value)}
-                      placeholder="Name, email, or ID..."
+                  <h3>{ann.title}</h3>
+                  <p>{ann.body}</p>
+                </article>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ANALYTICS TAB */}
+      {tab === 'analytics' && (
+        <div className="portal-card">
+          <div>
+            <p className="eyebrow">Cohort submission rate</p>
+            <h3>Submission Completion by Subject Slot</h3>
+          </div>
+          {metrics.bySubject.length === 0 ? (
+            <p className="portal-card-desc">
+              Create subject slots and publish work to view cohort completion bars.
+            </p>
+          ) : (
+            <div className="admin-bar-list">
+              {metrics.bySubject.map(({ subj, publishedCount, received, expected, rate }) => (
+                <div key={subj.id}>
+                  <div className="admin-bar-head">
+                    <span>
+                      <code className="font-mono">{subj.code}</code> {subj.name} ({publishedCount} work{publishedCount === 1 ? '' : 's'})
+                    </span>
+                    <strong className="font-mono">
+                      {expected > 0 ? `${received}/${expected} (${rate}%)` : '0 students'}
+                    </strong>
+                  </div>
+                  <div className="admin-bar-track">
+                    <div
+                      className={`admin-bar-fill ${rate < 50 ? 'is-ochre' : ''}`}
+                      style={{ width: `${rate}%` }}
                     />
                   </div>
-                  <div className="portal-field">
-                    <label htmlFor="enroll-student">Student</label>
-                    <select
-                      id="enroll-student"
-                      value={enrollStudentId}
-                      onChange={(e) => setEnrollStudentId(e.target.value)}
-                      required
-                    >
-                      <option value="">Select student ({filteredStudents.length})</option>
-                      {filteredStudents.map((st) => (
-                        <option key={st.id} value={st.id}>
-                          {st.full_name || st.email} ({st.email})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="portal-actions">
-                    <button type="submit" className="portal-btn portal-btn-primary" disabled={busy}>
-                      Enroll Student
-                    </button>
-                  </div>
-                </form>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MODAL: ADD SUBJECT SLOT */}
+      {addSubjectOpen && (
+        <div
+          className="overlay-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAddSubjectOpen(false)
+          }}
+        >
+          <form className="admin-modal folio-card" onSubmit={submitNewSubject}>
+            <div className="drawer-header">
+              <div>
+                <p className="eyebrow">Curriculum slot</p>
+                <h2>New Subject Slot</h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                onClick={() => setAddSubjectOpen(false)}
+                aria-label="Close"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <div className="drawer-body portal-form-stack">
+              <label className="field-label">
+                Subject Name *
+                <input
+                  className="field-input"
+                  value={subjForm.name}
+                  onChange={(e) => setSubjForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g., Data Structures & Algorithms"
+                  required
+                  autoFocus
+                />
+              </label>
+              <div className="portal-form-row">
+                <label className="field-label">
+                  Subject Code *
+                  <input
+                    className="field-input font-mono"
+                    value={subjForm.code}
+                    onChange={(e) => setSubjForm((p) => ({ ...p, code: e.target.value.toUpperCase() }))}
+                    placeholder="e.g., CS-301"
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  Credits
+                  <input
+                    type="number"
+                    min="1"
+                    max="6"
+                    className="field-input font-mono"
+                    value={subjForm.credits}
+                    onChange={(e) => setSubjForm((p) => ({ ...p, credits: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <label className="field-label">
+                Faculty / Instructor
+                <input
+                  className="field-input"
+                  value={subjForm.instructor}
+                  onChange={(e) => setSubjForm((p) => ({ ...p, instructor: e.target.value }))}
+                  placeholder={currentAccount?.fullName || 'Instructor name'}
+                />
+              </label>
+            </div>
+            <div className="drawer-footer">
+              <button type="button" className="btn btn-secondary" onClick={() => setAddSubjectOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary">
+                Create subject slot
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* DRAWER: PUBLISH WORK IN SUBJECT SLOT */}
+      {publishModalOpen && (
+        <div
+          className="drawer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPublishModalOpen(false)
+          }}
+        >
+          <form className="drawer-panel" onSubmit={submitNewAssignment}>
+            <div className="drawer-header">
+              <div>
+                <p className="eyebrow">Publish coursework</p>
+                <h2>Publish Work to Subject Slot</h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                onClick={() => setPublishModalOpen(false)}
+                aria-label="Close"
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+
+            <div className="drawer-body portal-form-stack">
+              {asgError && (
+                <div className="auth-error-box" role="alert" style={{ marginBottom: 0 }}>
+                  <Icon name="alert" size={14} />
+                  <span>{asgError}</span>
+                </div>
+              )}
+
+              <label className="field-label">
+                Subject Slot *
+                <select
+                  className="field-select"
+                  value={asgForm.subject_id}
+                  onChange={(e) => setAsgForm((p) => ({ ...p, subject_id: e.target.value }))}
+                  required
+                >
+                  {portalData.subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.code} — {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="field-label">
+                Work Title *
+                <input
+                  className="field-input"
+                  value={asgForm.title}
+                  onChange={(e) => setAsgForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="e.g., Lab 04 — Binary Search Trees"
+                  required
+                  autoFocus
+                />
+              </label>
+
+              <div className="portal-form-row">
+                <label className="field-label">
+                  Type
+                  <select
+                    className="field-select"
+                    value={asgForm.type}
+                    onChange={(e) => setAsgForm((p) => ({ ...p, type: e.target.value }))}
+                  >
+                    <option value="Assignment">Assignment</option>
+                    <option value="Lab">Lab</option>
+                    <option value="Project">Project</option>
+                    <option value="Test">Test</option>
+                  </select>
+                </label>
+
+                <label className="field-label">
+                  Due Date *
+                  <DatePicker
+                    value={asgForm.dueDate}
+                    onChange={(val) => {
+                      setAsgForm((p) => ({ ...p, dueDate: val }))
+                      setAsgError('')
+                    }}
+                    placeholder="Choose due date"
+                    required
+                  />
+                </label>
               </div>
 
-              <div className="portal-card">
-                <h2>
-                  Enrolled Students ({visibleEnrollments.length})
-                </h2>
-                {visibleEnrollments.length === 0 ? (
-                  <p className="portal-empty">
-                    No enrollments found{enrollSubjectId ? ' for this subject' : ''}.
+              <div className="portal-form-row">
+                <label className="field-label">
+                  Est. Effort (hrs)
+                  <input
+                    type="number"
+                    min="0.5"
+                    step="0.5"
+                    className="field-input font-mono"
+                    value={asgForm.estimatedHours}
+                    onChange={(e) => setAsgForm((p) => ({ ...p, estimatedHours: e.target.value }))}
+                  />
+                </label>
+                <label className="field-label">
+                  Max Score
+                  <input
+                    type="number"
+                    min="1"
+                    className="field-input font-mono"
+                    value={asgForm.max_score}
+                    onChange={(e) => setAsgForm((p) => ({ ...p, max_score: e.target.value }))}
+                  />
+                </label>
+              </div>
+
+              <label className="field-label">
+                Short Summary
+                <input
+                  className="field-input"
+                  value={asgForm.description}
+                  onChange={(e) => setAsgForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="One-line overview shown on student cards"
+                />
+              </label>
+
+              <label className="field-label">
+                Detailed Instructions &amp; Rubric
+                <textarea
+                  className="field-textarea"
+                  value={asgForm.instructions}
+                  onChange={(e) => setAsgForm((p) => ({ ...p, instructions: e.target.value }))}
+                  placeholder="Submission format, grading criteria, references…"
+                />
+              </label>
+
+              <label className="auth-upload-box">
+                <Icon name="paperclip" size={15} />
+                <span>
+                  {asgForm.attachment_name
+                    ? `Attached brief: ${asgForm.attachment_name}`
+                    : 'Attach reference PDF / starter file (optional)'}
+                </span>
+                <input
+                  type="file"
+                  className="sr-only"
+                  onChange={(e) =>
+                    setAsgForm((p) => ({ ...p, attachment_name: e.target.files?.[0]?.name || '' }))
+                  }
+                />
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 500 }}>
+                <input
+                  type="checkbox"
+                  checked={asgForm.is_published}
+                  onChange={(e) => setAsgForm((p) => ({ ...p, is_published: e.target.checked }))}
+                />
+                Publish immediately &amp; notify students
+              </label>
+            </div>
+
+            <div className="drawer-footer">
+              <button type="button" className="btn btn-secondary" onClick={() => setPublishModalOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary">
+                <Icon name="upload" size={14} />
+                Publish work
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* DRAWER: WHO SUBMITTED VS WHO DIDN'T */}
+      {trackedAssignment && (() => {
+        const stats = getAssignmentStats(trackedAssignment.id)
+        return (
+          <div
+            className="drawer-backdrop"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setTrackingAssignmentId(null)
+            }}
+          >
+            <div className="drawer-panel drawer-panel-wide">
+              <div className="drawer-header">
+                <div>
+                  <p className="eyebrow">
+                    {trackedAssignment.subjects?.code} · Submission Tracker
                   </p>
-                ) : (
-                  <div className="portal-list">
-                    {visibleEnrollments.map((enr) => (
-                      <div key={enr.id} className="portal-item">
-                        <div className="portal-item-top">
-                          <div>
-                            <div className="portal-item-title">
-                              {enr.profiles?.full_name || enr.profiles?.email || 'Student'}
-                            </div>
-                            <div className="portal-item-meta">
-                              {enr.profiles?.email} | Subject: {enr.subjects?.code} —{' '}
-                              {enr.subjects?.name}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            className="portal-btn portal-btn-danger"
-                            onClick={() => handleRemoveEnrollment(enr.id)}
-                            disabled={busy}
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
+                  <h2>{trackedAssignment.title}</h2>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon"
+                  onClick={() => setTrackingAssignmentId(null)}
+                  aria-label="Close submission tracker"
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </div>
+
+              <div className="drawer-body">
+                <div className="tracker-summary-row">
+                  <div className="tracker-kpi">
+                    <span>Total Students</span>
+                    <strong className="font-mono">{students.length}</strong>
+                  </div>
+                  <div className="tracker-kpi is-ok">
+                    <span>Submitted</span>
+                    <strong className="font-mono">{stats.submittedCount}</strong>
+                  </div>
+                  <div className="tracker-kpi is-miss">
+                    <span>Not Submitted</span>
+                    <strong className="font-mono">{stats.missingCount}</strong>
+                  </div>
+                  <div className="tracker-kpi">
+                    <span>Graded</span>
+                    <strong className="font-mono">{stats.gradedCount}</strong>
+                  </div>
+                </div>
+
+                <div className="tracker-controls">
+                  <div className="tracker-pills" role="group" aria-label="Filter submission status">
+                    {[
+                      ['all', `All (${students.length})`],
+                      ['submitted', `Submitted (${stats.submittedCount})`],
+                      ['pending', `Not Submitted (${stats.missingCount})`],
+                      ['graded', `Graded (${stats.gradedCount})`],
+                    ].map(([id, lbl]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={trackerFilter === id ? 'is-active' : ''}
+                        onClick={() => setTrackerFilter(id)}
+                      >
+                        {lbl}
+                      </button>
                     ))}
                   </div>
-                )}
-              </div>
-            </div>
-          )}
 
-          {activeTab === 'Assignments' && (
-            <div className="portal-grid portal-grid-split">
-              <div className="portal-card">
-                <h2>{assignEditId ? 'Edit Assignment' : 'New Assignment'}</h2>
-                <form className="portal-form" onSubmit={handleAssignmentSubmit}>
-                  <div className="portal-field">
-                    <label htmlFor="assign-subj">Subject</label>
-                    <select
-                      id="assign-subj"
-                      value={assignSubjectId}
-                      onChange={(e) => setAssignSubjectId(e.target.value)}
-                      required
-                    >
-                      <option value="">Select subject</option>
-                      {subjects.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.code} — {s.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="assign-title">Title</label>
-                    <input
-                      id="assign-title"
-                      value={assignTitle}
-                      onChange={(e) => setAssignTitle(e.target.value)}
-                      placeholder="Assignment 1: Trees"
-                      required
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="assign-desc">Description</label>
-                    <textarea
-                      id="assign-desc"
-                      rows={2}
-                      value={assignDesc}
-                      onChange={(e) => setAssignDesc(e.target.value)}
-                      placeholder="Short summary..."
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="assign-instructions">Instructions</label>
-                    <textarea
-                      id="assign-instructions"
-                      rows={3}
-                      value={assignInstructions}
-                      onChange={(e) => setAssignInstructions(e.target.value)}
-                      placeholder="Detailed instructions for students..."
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="assign-effort">Estimated Effort (minutes)</label>
-                    <input
-                      id="assign-effort"
-                      type="number"
-                      min="1"
-                      value={assignEffort}
-                      onChange={(e) => setAssignEffort(e.target.value)}
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="assign-file">Reference Attachment (optional)</label>
-                    <input
-                      id="assign-file"
-                      type="file"
-                      onChange={(e) => setAssignFile(e.target.files?.[0] || null)}
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="assign-due">Deadline</label>
-                    <input
-                      id="assign-due"
-                      type="datetime-local"
-                      value={assignDueAt}
-                      onChange={(e) => setAssignDueAt(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="assign-score">Maximum Score</label>
-                    <input
-                      id="assign-score"
-                      type="number"
-                      min="1"
-                      step="0.5"
-                      value={assignMaxScore}
-                      onChange={(e) => setAssignMaxScore(e.target.value)}
-                    />
-                  </div>
-                  <label className="portal-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={assignPublished}
-                      onChange={(e) => setAssignPublished(e.target.checked)}
-                    />
-                    Publish immediately
-                  </label>
-                  <div className="portal-actions">
-                    <button type="submit" className="portal-btn portal-btn-primary" disabled={busy}>
-                      {assignEditId ? 'Update' : 'Create'}
-                    </button>
-                    {assignEditId && (
-                      <button
-                        type="button"
-                        className="portal-btn"
-                        onClick={() => {
-                          setAssignEditId(null)
-                          setAssignSubjectId('')
-                          setAssignTitle('')
-                          setAssignDesc('')
-                          setAssignDueAt('')
-                          setAssignMaxScore('100')
-                          setAssignPublished(false)
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </div>
-                </form>
-              </div>
+                  <input
+                    type="search"
+                    className="field-input"
+                    placeholder="Filter by student name or USN…"
+                    value={trackerSearch}
+                    onChange={(e) => setTrackerSearch(e.target.value)}
+                  />
+                </div>
 
-              <div className="portal-card">
-                <h2>Assignments ({assignments.length})</h2>
-                {assignments.length === 0 ? (
-                  <p className="portal-empty">No assignments created yet.</p>
+                {trackerRows.length === 0 ? (
+                  <div className="panel-empty-box">
+                    <p>
+                      {students.length === 0
+                        ? 'No students have joined via invite code yet. Share an active code from the Invite Codes tab.'
+                        : 'No students match this filter.'}
+                    </p>
+                  </div>
                 ) : (
-                  <div className="portal-list">
-                    {assignments.map((a) => (
-                      <div key={a.id} className="portal-item">
-                        <div className="portal-item-top">
-                          <div>
-                            <div className="portal-item-title">{a.title}</div>
-                            <div className="portal-item-meta">
-                              {a.subjects?.code} — {a.subjects?.name} | Due:{' '}
-                              {new Date(a.due_at).toLocaleString()} | Max Score:{' '}
-                              {a.max_score ?? '—'}
+                  <div className="tracker-student-list">
+                    {trackerRows.map((row) => (
+                      <article
+                        key={row.key}
+                        className={`tracker-student-row is-${row.state}`}
+                      >
+                        <div className="tracker-student-info">
+                          <div className="tracker-student-head">
+                            <strong>{row.name}</strong>
+                            <code className="font-mono">{row.usn}</code>
+                          </div>
+                          {row.email && <span className="tracker-email">{row.email}</span>}
+                          {row.submission && (
+                            <div className="tracker-sub-meta">
+                              <span className="portal-file-chip" style={{ padding: '3px 7px', fontSize: '11.5px' }}>
+                                <Icon name="paperclip" size={11} />
+                                {row.submission.document_name}
+                              </span>
+                              <span className="font-mono" style={{ fontSize: '10.5px', color: 'var(--color-text-muted)' }}>
+                                {new Date(row.submission.submitted_at).toLocaleDateString()}
+                              </span>
                             </div>
-                          </div>
-                          <span
-                            className={`portal-badge ${
-                              a.is_published
-                                ? 'portal-badge-published'
-                                : 'portal-badge-draft'
-                            }`}
-                          >
-                            {a.is_published ? 'Published' : 'Draft'}
-                          </span>
+                          )}
                         </div>
-                        {a.description && (
-                          <div className="portal-item-meta">{a.description}</div>
-                        )}
-                        {a.instructions && (
-                          <div className="portal-item-meta">
-                            <strong>Instructions:</strong> {a.instructions}
-                          </div>
-                        )}
-                        {a.estimated_effort_minutes && (
-                          <div className="portal-item-meta">
-                            <strong>Estimated Effort:</strong> {a.estimated_effort_minutes} min
-                          </div>
-                        )}
-                        <div className="portal-actions">
-                          {a.attachment_path && (
+
+                        <div className="tracker-student-right">
+                          {row.state === 'pending' ? (
+                            <span className="badge badge-danger">Not Submitted</span>
+                          ) : row.state === 'graded' ? (
+                            <span className="badge badge-success font-mono">
+                              Graded · {row.submission.feedback.score}/{trackedAssignment.max_score}
+                            </span>
+                          ) : (
+                            <span className="badge badge-info">
+                              {row.submission.status === 'resubmitted' ? 'Resubmitted' : 'Submitted'}
+                            </span>
+                          )}
+
+                          {row.submission && (
                             <button
                               type="button"
-                              className="portal-btn"
-                              onClick={() => downloadAssignmentAttachment(a.attachment_path)}
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => openGrading(row.submission)}
                             >
-                              Download Attachment
+                              {row.state === 'graded' ? 'Edit grade' : 'Grade'}
                             </button>
                           )}
-                          <button
-                            type="button"
-                            className="portal-btn"
-                            onClick={() => handleTogglePublish(a)}
-                            disabled={busy}
-                          >
-                            {a.is_published ? 'Unpublish' : 'Publish'}
-                          </button>
-                          <button
-                            type="button"
-                            className="portal-btn"
-                            onClick={() => handleToggleArchive(a)}
-                            disabled={busy}
-                          >
-                            {a.is_archived ? 'Unarchive' : 'Archive'}
-                          </button>
-                          <button
-                            type="button"
-                            className="portal-btn"
-                            onClick={() => {
-                              setAssignEditId(a.id)
-                              setAssignSubjectId(a.subject_id)
-                              setAssignTitle(a.title)
-                              setAssignDesc(a.description || '')
-                              setAssignDueAt(
-                                new Date(a.due_at).toISOString().slice(0, 16)
-                              )
-                              setAssignMaxScore(a.max_score ?? '')
-                              setAssignPublished(a.is_published)
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="portal-btn portal-btn-danger"
-                            onClick={() => handleAssignmentDelete(a.id)}
-                            disabled={busy}
-                          >
-                            Delete
-                          </button>
                         </div>
-                      </div>
+                      </article>
                     ))}
                   </div>
                 )}
               </div>
             </div>
-          )}
+          </div>
+        )
+      })()}
 
-          {activeTab === 'Submissions' && (
-            <div className="portal-grid portal-grid-split">
-              <div className="portal-card">
-                <h2>Review & Grade</h2>
-                {!gradingSubId ? (
-                  <p className="portal-empty">
-                    Select &ldquo;Grade / Feedback&rdquo; on any submission to review it.
-                  </p>
-                ) : (
-                  <form className="portal-form" onSubmit={handleGradeSubmit}>
-                    <div className="portal-field">
-                      <label htmlFor="grade-score">Score</label>
-                      <input
-                        id="grade-score"
-                        type="number"
-                        min="0"
-                        step="0.5"
-                        value={gradeScore}
-                        onChange={(e) => setGradeScore(e.target.value)}
-                        placeholder="e.g. 92"
-                      />
-                    </div>
-                    <div className="portal-field">
-                      <label htmlFor="grade-feedback">Feedback</label>
-                      <textarea
-                        id="grade-feedback"
-                        rows={4}
-                        value={gradeFeedback}
-                        onChange={(e) => setGradeFeedback(e.target.value)}
-                        placeholder="Constructive feedback for the student..."
-                        required
-                      />
-                    </div>
-                    <div className="portal-actions">
-                      <button type="submit" className="portal-btn portal-btn-primary" disabled={busy}>
-                        Save Feedback
-                      </button>
-                      <button
-                        type="button"
-                        className="portal-btn"
-                        onClick={() => {
-                          setGradingSubId(null)
-                          setGradeScore('')
-                          setGradeFeedback('')
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                )}
+      {/* GRADING MODAL */}
+      {reviewSub && (
+        <div
+          className="overlay-backdrop"
+          style={{ zIndex: 90 }}
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setReviewSub(null)
+          }}
+        >
+          <form className="admin-modal folio-card" onSubmit={saveGrade}>
+            <div className="drawer-header">
+              <div>
+                <p className="eyebrow">Grade &amp; feedback</p>
+                <h2>{reviewSub.student_name}</h2>
               </div>
-
-              <div className="portal-card">
-                <h2>Student Submissions ({submissions.length})</h2>
-                {submissions.length === 0 ? (
-                  <p className="portal-empty">No student submissions yet.</p>
-                ) : (
-                  <div className="portal-list">
-                    {submissions.map((sub) => (
-                      <div key={sub.id} className="portal-item">
-                        <div className="portal-item-top">
-                          <div>
-                            <div className="portal-item-title">
-                              {sub.assignments?.title || 'Assignment'}
-                            </div>
-                            <div className="portal-item-meta">
-                              Student: {sub.profiles?.full_name || sub.profiles?.email || 'Unknown'} |{' '}
-                              Submitted: {new Date(sub.submitted_at).toLocaleString()}
-                            </div>
-                          </div>
-                          <span
-                            className={`portal-badge ${
-                              sub.status === 'graded' ? 'portal-badge-graded' : ''
-                            }`}
-                          >
-                            {sub.status}
-                          </span>
-                        </div>
-                        {sub.notes && (
-                          <div className="portal-item-meta">Notes: {sub.notes}</div>
-                        )}
-                        {sub.submission_feedback && (
-                          <div className="portal-item-meta">
-                            <strong>Score:</strong> {sub.submission_feedback.score ?? '—'} /{' '}
-                            {sub.assignments?.max_score ?? '—'} —{' '}
-                            {sub.submission_feedback.feedback_text}
-                          </div>
-                        )}
-                        <div className="portal-actions">
-                          <button
-                            type="button"
-                            className="portal-btn"
-                            onClick={() => handleDownload(sub.document_path)}
-                          >
-                            Download File
-                          </button>
-                          <button
-                            type="button"
-                            className="portal-btn portal-btn-primary"
-                            onClick={() => {
-                              setGradingSubId(sub.id)
-                              setGradeScore(sub.submission_feedback?.score ?? '')
-                              setGradeFeedback(
-                                sub.submission_feedback?.feedback_text ?? ''
-                              )
-                            }}
-                          >
-                            Grade / Feedback
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                onClick={() => setReviewSub(null)}
+                aria-label="Close grading dialog"
+              >
+                <Icon name="close" size={16} />
+              </button>
             </div>
-          )}
-
-          {activeTab === 'Announcements' && (
-            <div className="portal-grid portal-grid-split">
-              <div className="portal-card">
-                <h2>{annEditId ? 'Edit Announcement' : 'New Announcement'}</h2>
-                <form className="portal-form" onSubmit={handleAnnouncementSubmit}>
-                  <div className="portal-field">
-                    <label htmlFor="ann-title">Title</label>
-                    <input
-                      id="ann-title"
-                      value={annTitle}
-                      onChange={(e) => setAnnTitle(e.target.value)}
-                      placeholder="Midterm Schedule"
-                      required
-                    />
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="ann-dept">Target Department (optional)</label>
-                    <select
-                      id="ann-dept"
-                      value={annDeptId}
-                      onChange={(e) => setAnnDeptId(e.target.value)}
-                    >
-                      <option value="">All Departments (Global)</option>
-                      {departments.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name} ({d.code})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="portal-field">
-                    <label htmlFor="ann-body">Message</label>
-                    <textarea
-                      id="ann-body"
-                      rows={4}
-                      value={annBody}
-                      onChange={(e) => setAnnBody(e.target.value)}
-                      placeholder="Announcement details..."
-                      required
-                    />
-                  </div>
-                  <div className="portal-actions">
-                    <button type="submit" className="portal-btn portal-btn-primary" disabled={busy}>
-                      {annEditId ? 'Update' : 'Publish'}
-                    </button>
-                    {annEditId && (
-                      <button
-                        type="button"
-                        className="portal-btn"
-                        onClick={() => {
-                          setAnnEditId(null)
-                          setAnnTitle('')
-                          setAnnBody('')
-                          setAnnDeptId('')
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </div>
-                </form>
+            <div className="drawer-body portal-form-stack">
+              <div className="portal-detail-section" style={{ marginBottom: 0 }}>
+                <h4>Submitted Document</h4>
+                <div className="portal-file-chip">
+                  <Icon name="paperclip" size={13} />
+                  {reviewSub.document_name}
+                </div>
+                {reviewSub.notes && <p style={{ marginTop: '8px' }}>{reviewSub.notes}</p>}
               </div>
 
-              <div className="portal-card">
-                <h2>Announcements ({announcements.length})</h2>
-                {announcements.length === 0 ? (
-                  <p className="portal-empty">No announcements published yet.</p>
-                ) : (
-                  <div className="portal-list">
-                    {announcements.map((ann) => (
-                      <div key={ann.id} className="portal-item">
-                        <div className="portal-item-top">
-                          <div>
-                            <div className="portal-item-title">{ann.title}</div>
-                            <div className="portal-item-meta">
-                              Scope:{' '}
-                              {ann.departments
-                                ? `${ann.departments.name} (${ann.departments.code})`
-                                : 'Global'}{' '}
-                              | {new Date(ann.published_at).toLocaleString()}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="portal-item-meta">{ann.body}</div>
-                        <div className="portal-actions">
-                          <button
-                            type="button"
-                            className="portal-btn"
-                            onClick={() => {
-                              setAnnEditId(ann.id)
-                              setAnnTitle(ann.title)
-                              setAnnBody(ann.body)
-                              setAnnDeptId(ann.department_id || '')
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="portal-btn portal-btn-danger"
-                            onClick={() => handleAnnouncementDelete(ann.id)}
-                            disabled={busy}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <label className="field-label">
+                Score (out of{' '}
+                {portalData.assignments.find((a) => a.id === reviewSub.assignment_id)?.max_score || 100})
+                <input
+                  type="number"
+                  min="0"
+                  max={
+                    portalData.assignments.find((a) => a.id === reviewSub.assignment_id)
+                      ?.max_score || 100
+                  }
+                  className="field-input font-mono"
+                  value={gradeScore}
+                  onChange={(e) => setGradeScore(e.target.value)}
+                  required
+                  autoFocus
+                />
+              </label>
+
+              <label className="field-label">
+                Feedback
+                <textarea
+                  className="field-textarea"
+                  value={gradeText}
+                  onChange={(e) => setGradeText(e.target.value)}
+                  placeholder="Write grading feedback…"
+                  required
+                />
+              </label>
             </div>
-          )}
-        </>
+            <div className="drawer-footer">
+              <button type="button" className="btn btn-secondary" onClick={() => setReviewSub(null)}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary">
+                Publish grade
+              </button>
+            </div>
+          </form>
+        </div>
       )}
-    </div>
+    </section>
   )
 }
