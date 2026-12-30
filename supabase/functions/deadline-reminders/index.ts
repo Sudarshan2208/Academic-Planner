@@ -21,7 +21,12 @@ async function sendResendEmail(to: string, subject: string, text: string) {
   return res.ok
 }
 
-Deno.serve(async () => {
+const CRON_SECRET = Deno.env.get('CRON_SECRET')
+
+Deno.serve(async (req) => {
+  if (CRON_SECRET && req.headers.get('authorization') !== `Bearer ${CRON_SECRET}`) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 })
+  }
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
   const now = new Date()
   const in25h = new Date(now.getTime() + 25 * 60 * 60 * 1000).toISOString()

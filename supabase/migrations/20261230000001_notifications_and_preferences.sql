@@ -67,7 +67,9 @@ BEGIN
       NEW.id,
       'assignment_published:' || NEW.id
     FROM public.subject_enrollments se
+    LEFT JOIN public.notification_preferences np ON np.user_id = se.student_id
     WHERE se.subject_id = NEW.subject_id
+      AND COALESCE(np.in_app_enabled, true) = true
     ON CONFLICT (user_id, event_key) WHERE event_key IS NOT NULL DO NOTHING;
   END IF;
   RETURN NEW;
@@ -89,6 +91,13 @@ AS $$
 DECLARE
   v_title TEXT;
 BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.notification_preferences np
+    WHERE np.user_id = NEW.student_id AND np.in_app_enabled = false
+  ) THEN
+    RETURN NEW;
+  END IF;
+
   SELECT title INTO v_title FROM public.assignments WHERE id = NEW.assignment_id;
   INSERT INTO public.notifications (user_id, title, message, type, related_entity_type, related_entity_id, event_key)
   VALUES (
@@ -127,7 +136,10 @@ BEGIN
   JOIN public.assignments a ON a.id = s.assignment_id
   WHERE s.id = NEW.submission_id;
 
-  IF v_student_id IS NOT NULL THEN
+  IF v_student_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.notification_preferences np
+    WHERE np.user_id = v_student_id AND np.in_app_enabled = false
+  ) THEN
     INSERT INTO public.notifications (user_id, title, message, type, related_entity_type, related_entity_id, event_key)
     VALUES (
       v_student_id,
@@ -167,8 +179,10 @@ BEGIN
     NEW.id,
     'announcement:' || NEW.id
   FROM public.profiles p
+  LEFT JOIN public.notification_preferences np ON np.user_id = p.id
   WHERE p.role = 'student'
     AND (NEW.department_id IS NULL OR p.department_id = NEW.department_id)
+    AND COALESCE(np.in_app_enabled, true) = true
   ON CONFLICT (user_id, event_key) WHERE event_key IS NOT NULL DO NOTHING;
   RETURN NEW;
 END;
