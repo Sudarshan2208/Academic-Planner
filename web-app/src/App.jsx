@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 
 import { useAuth } from './hooks/useAuth'
 
@@ -20,15 +20,36 @@ import {
 } from './storage/portalStorage'
 
 import { LoginPage } from './features/login/LoginPage'
-import { StudentProfilePage } from './features/student-profile/StudentProfilePage'
 import { StudyPlannerPage } from './features/study-planner/StudyPlannerPage'
 import { SmartSchedulerDrawer } from './features/study-planner/components/SmartSchedulerDrawer'
 import { PersonalGoalsPage } from './features/personal-goals/PersonalGoalsPage'
 import { SleepSettingsPage } from './features/sleep-settings/SleepSettingsPage'
-import { WorkloadInsightsPage } from './features/workload-insights/WorkloadInsightsPage'
-import { StudentPortalPage } from './features/academic-management/StudentPortalPage'
-import { AdminPortalPage } from './features/academic-management/AdminPortalPage'
-import { AdminWorkloadInsightsPage } from './features/academic-management/AdminWorkloadInsightsPage'
+
+const StudentProfilePage = lazy(() =>
+  import('./features/student-profile/StudentProfilePage').then((m) => ({
+    default: m.StudentProfilePage,
+  }))
+)
+const WorkloadInsightsPage = lazy(() =>
+  import('./features/workload-insights/WorkloadInsightsPage').then((m) => ({
+    default: m.WorkloadInsightsPage,
+  }))
+)
+const StudentPortalPage = lazy(() =>
+  import('./features/academic-management/StudentPortalPage').then((m) => ({
+    default: m.StudentPortalPage,
+  }))
+)
+const AdminPortalPage = lazy(() =>
+  import('./features/academic-management/AdminPortalPage').then((m) => ({
+    default: m.AdminPortalPage,
+  }))
+)
+const AdminWorkloadInsightsPage = lazy(() =>
+  import('./features/academic-management/AdminWorkloadInsightsPage').then((m) => ({
+    default: m.AdminWorkloadInsightsPage,
+  }))
+)
 
 import { usePersonalGoals } from './features/personal-goals/hooks/usePersonalGoals'
 import { useStudySessions } from './features/study-planner/hooks/useStudySessions'
@@ -854,7 +875,17 @@ function App() {
           onBackToLogin={handleSignOut}
         />
 
-        <div className="app-content">{renderPage()}</div>
+        <div className="app-content">
+          <Suspense
+            fallback={
+              <div className="portal-card" style={{ padding: '24px' }}>
+                Loading view...
+              </div>
+            }
+          >
+            {renderPage()}
+          </Suspense>
+        </div>
       </main>
 
       <NotificationDrawer
