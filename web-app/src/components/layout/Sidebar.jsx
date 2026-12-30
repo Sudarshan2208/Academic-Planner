@@ -1,4 +1,4 @@
-import './Sidebar.css'
+import "./sidebar.css";
 import { useAuth } from '../../hooks/useAuth'
 
 const baseNavigationItems = [
@@ -15,13 +15,13 @@ export default function Sidebar({ activePage, onNavigate }) {
 
   const navigationItems = isAdmin
     ? [
-        { label: 'Overview', icon: '◫' },
-        { label: 'Admin Portal', icon: '⚙' },
-      ]
+      { label: 'Overview', icon: '◫' },
+      { label: 'Admin Portal', icon: '⚙' },
+    ]
     : [
-        ...baseNavigationItems,
-        ...(isStudent ? [{ label: 'Coursework', icon: '◈' }] : []),
-      ]
+      ...baseNavigationItems,
+      ...(isStudent ? [{ label: 'Coursework', icon: '◈' }] : []),
+    ]
 
   const displayName = profile?.full_name || (isAdmin ? 'Admin' : 'Student')
   const avatarLetter = displayName[0]?.toUpperCase() || 'U'
@@ -39,9 +39,8 @@ export default function Sidebar({ activePage, onNavigate }) {
           <button
             key={item.label}
             type="button"
-            className={`sidebar-nav-item ${
-              activePage === item.label ? 'is-active' : ''
-            }`}
+            className={`sidebar-nav-item ${activePage === item.label ? 'is-active' : ''
+              }`}
             aria-current={activePage === item.label ? 'page' : undefined}
             onClick={() => onNavigate(item.label)}
           >
