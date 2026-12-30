@@ -1,65 +1,143 @@
+import { Icon } from '../ui/Icon'
 import './sidebar.css'
 
-const navigationGroups = [
-  { title: 'Workspace', items: [
-    ['Overview', 'overview'],
-    ['Academic Work', 'book'],
-    ['Study planner', 'calendar'],
-    ['Personal goals', 'target']
-  ] },
-  { title: 'Insights', items: [
-    ['Workload insights', 'chart']
-  ] },
-  { title: 'Preferences', items: [
-    ['Sleep Settings', 'moon'],
-    ['Student Profile', 'user']
-  ] }
-]
+export default function Sidebar({
+  activePage,
+  onNavigate,
+  studentProfile = null,
+  currentAccount = null,
+  isIndependent = false,
+  role = 'student',
+  counts = {},
+  isOpen = false,
+  onClose,
+  onSignOut,
+}) {
+  const displayName =
+    currentAccount?.fullName ||
+    studentProfile?.studentName?.trim() ||
+    (role === 'admin' ? 'Admin' : 'Student')
+  const caption =
+    role === 'admin'
+      ? currentAccount?.department || currentAccount?.institution || 'Faculty Console'
+      : studentProfile?.course
+        ? `${studentProfile.course}${studentProfile.semester ? ` · ${studentProfile.semester}` : ''}`
+        : currentAccount?.institution || 'Student Workspace'
 
-const icons = {
-  overview: <><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></>,
-  book: <><path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/><path d="M12 6v13"/></>,
-  calendar: <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3"/></>,
-  target: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></>,
-  chart: <><path d="M4 20h16M7 16v-5m5 5V5m5 11V8"/></>,
-  moon: <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/>,
-  user: <><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></>
-}
+  const studentGroups = [
+    {
+      title: 'Workspace',
+      items: [
+        { id: 'Overview', label: 'Overview', icon: 'overview', tone: 'overview' },
+        { id: 'Academic Work', label: 'Academic Work', icon: 'work', tone: 'work', count: counts.pendingTasks },
+        ...(!isIndependent
+          ? [{ id: 'Coursework', label: 'Coursework', icon: 'coursework', tone: 'coursework', count: counts.openAssignments }]
+          : []),
+      ],
+    },
+    {
+      title: 'Planning',
+      items: [
+        { id: 'Study planner', label: 'Study Planner', icon: 'calendar', tone: 'planner', count: counts.todaySessions },
+        { id: 'Personal goals', label: 'Personal Goals', icon: 'goals', tone: 'goals' },
+        { id: 'Workload insights', label: 'Workload Insights', icon: 'insights', tone: 'insights' },
+      ],
+    },
+    {
+      title: 'Preferences',
+      items: [
+        { id: 'Sleep Settings', label: 'Sleep Settings', icon: 'moon', tone: 'sleep' },
+        { id: 'Student Profile', label: 'Profile', icon: 'user', tone: 'overview' },
+      ],
+    },
+  ]
 
-export default function Sidebar({ activePage, onNavigate, studentProfile = null }) {
-  const name = studentProfile?.studentName?.trim() || 'Student'
+  const adminGroups = [
+    {
+      title: 'Administration',
+      items: [
+        { id: 'Admin Portal', label: 'Admin Console', icon: 'shield', tone: 'admin', count: counts.pendingReviews },
+        { id: 'Workload insights', label: 'Cohort Workload', icon: 'insights', tone: 'insights' },
+      ],
+    },
+  ]
+
+  const groups = role === 'admin' ? adminGroups : studentGroups
+
+  function handleSelect(pageId) {
+    onNavigate(pageId)
+    onClose?.()
+  }
+
   return (
-    <aside className="sidebar">
-      <div className="sidebar-brand">
-        <div className="sidebar-brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none"><path d="m5 12 11-6 11 6-11 6L5 12Z" fill="currentColor"/><path d="M9 16v6l7 4 7-4v-6l-7 4-7-4Z" fill="currentColor"/></svg>
-        </div>
-        <div><div className="sidebar-brand-name">Academic Planner</div><div className="sidebar-brand-caption">Student workspace</div></div>
-      </div>
-      <nav className="sidebar-nav" aria-label="Main navigation">
-        {navigationGroups.map((group) => (
-          <div className="sidebar-group" key={group.title}>
-            <div className="sidebar-section-label">{group.title}</div>
-            {group.items.map(([label, icon]) => (
-              <button key={label} type="button"
-                className={`sidebar-nav-item ${activePage === label ? 'is-active' : ''}`}
-                aria-current={activePage === label ? 'page' : undefined}
-                onClick={() => onNavigate(label)}>
-                <svg className="sidebar-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[icon]}</svg>
-                <span>{label}</span>
-              </button>
-            ))}
+    <>
+      {isOpen && <div className="sidebar-scrim" onClick={onClose} aria-hidden="true" />}
+      <aside className={`sidebar ${isOpen ? 'is-open' : ''}`} aria-label="Primary sidebar">
+        <div className="sidebar-brand">
+          <span className="sidebar-brand-square" aria-hidden="true" />
+          <div className="sidebar-brand-text">
+            <div className="sidebar-brand-name">Academic Planner</div>
+            <div className="sidebar-brand-caption">
+              {role === 'admin'
+                ? 'Admin / Faculty'
+                : isIndependent
+                  ? 'Personal Student'
+                  : 'Student Edition'}
+            </div>
           </div>
-        ))}
-      </nav>
-      <div className="sidebar-spacer" />
-      <div className="sidebar-profile">
-        <div className="sidebar-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</div>
-        <div className="sidebar-profile-info">
-          <div className="sidebar-profile-name">{name}</div>
-          <div className="sidebar-profile-caption">{studentProfile?.course || 'Academic workspace'}</div>
+          <button
+            type="button"
+            className="sidebar-mobile-close"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+          >
+            <Icon name="close" size={18} />
+          </button>
         </div>
-      </div>
-    </aside>
+
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          {groups.map((group) => (
+            <div className="sidebar-group" key={group.title}>
+              <div className="sidebar-section-label">{group.title}</div>
+              {group.items.map((item) => {
+                const isActive = activePage === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`sidebar-nav-item ${isActive ? 'is-active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => handleSelect(item.id)}
+                  >
+                    <Icon name={item.icon} size={16} className={`sidebar-nav-icon is-${item.tone}`} />
+                    <span className="sidebar-nav-label">{item.label}</span>
+                    {Number(item.count) > 0 && (
+                      <span className="sidebar-nav-count font-mono">{item.count}</span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar-spacer" />
+
+        <button type="button" className="sidebar-signout" onClick={onSignOut}>
+          <Icon name="logout" size={14} />
+          <span>Sign out to home</span>
+        </button>
+
+        <div className="sidebar-profile">
+          <div className="sidebar-avatar" aria-hidden="true">
+            {displayName.charAt(0).toUpperCase()}
+          </div>
+          <div className="sidebar-profile-info">
+            <div className="sidebar-profile-name">{displayName}</div>
+            <div className="sidebar-profile-caption">{caption}</div>
+          </div>
+        </div>
+      </aside>
+    </>
   )
 }

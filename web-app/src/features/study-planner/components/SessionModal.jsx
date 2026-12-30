@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { DatePicker } from '../../../components/ui/DatePicker';
 import {
   MIN_DURATION_MINUTES,
   MAX_DURATION_MINUTES,
@@ -62,9 +63,17 @@ export function SessionModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const todayISO = getTodayISO();
     const validation = validateSessionInput(form);
     if (!validation.valid) {
       setErrors(validation.errors);
+      return;
+    }
+    if (form.date < todayISO && (!isEditing || form.date !== initialSession?.date)) {
+      setErrors((prev) => ({
+        ...prev,
+        date: 'Study sessions cannot be scheduled on past dates.',
+      }));
       return;
     }
     if (hasSleepConflict) {
@@ -120,11 +129,12 @@ export function SessionModal({
               <label htmlFor="sp-date">
                 Date <span aria-hidden="true">*</span>
               </label>
-              <input
+              <DatePicker
                 id="sp-date"
-                type="date"
                 value={form.date}
-                onChange={(e) => handleChange('date', e.target.value)}
+                onChange={(val) => handleChange('date', val)}
+                placeholder="Choose session date"
+                required
               />
               {errors.date && <span className="sp-error">{errors.date}</span>}
             </div>

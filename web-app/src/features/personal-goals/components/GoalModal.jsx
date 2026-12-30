@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { DatePicker } from '../../../components/ui/DatePicker';
+import { toISODate } from '../../../utils/taskAdapter';
 import {
   MIN_WEEKLY_HOURS,
   MAX_WEEKLY_HOURS,
@@ -40,9 +42,21 @@ export function GoalModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const todayISO = toISODate(new Date());
     const validation = validateGoalInput(form);
     if (!validation.valid) {
       setErrors(validation.errors);
+      return;
+    }
+    if (
+      form.targetDate &&
+      form.targetDate < todayISO &&
+      (!isEditing || form.targetDate !== initialGoal?.targetDate)
+    ) {
+      setErrors((prev) => ({
+        ...prev,
+        targetDate: 'Target date cannot be in the past.',
+      }));
       return;
     }
     onSave(form);
@@ -147,11 +161,12 @@ export function GoalModal({
 
           <div className="pg-field">
             <label htmlFor="pg-target-date">Target Date (optional)</label>
-            <input
+            <DatePicker
               id="pg-target-date"
-              type="date"
               value={form.targetDate}
-              onChange={(e) => handleChange('targetDate', e.target.value)}
+              onChange={(val) => handleChange('targetDate', val)}
+              placeholder="Select target date (optional)"
+              optional
             />
             {errors.targetDate && (
               <span className="pg-error">{errors.targetDate}</span>

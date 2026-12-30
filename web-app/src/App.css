@@ -1,22 +1,31 @@
-.app-shell, .app-layout {
+.app-layout {
   min-height: 100vh;
-  background: var(--color-canvas);
+  display: flex;
 }
-.app-layout { --sidebar-width: 260px; }
+
 .app-main {
-  margin-left: var(--sidebar-width, 260px);
+  flex: 1;
   min-width: 0;
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
+
 .app-content {
+  flex: 1;
   width: 100%;
-  max-width: 1440px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: clamp(20px, 3vw, 42px);
+  padding: 20px 26px 44px;
 }
-@media (max-width: 800px) {
-  .app-main { margin-left: 0; }
-  .app-content { padding: 20px 16px; }
+
+@media (max-width: 960px) {
+  .app-content {
+    padding: 22px 20px 40px;
+  }
 }
-/* Editorial headings across workspace pages */
-.app-content h1, .app-content h2 { font-family: var(--font-heading); font-weight: 400; }
+
+@media (max-width: 600px) {
+  .app-content {
+    padding: 18px 14px 36px;
+  }
+}

@@ -1,8 +1,12 @@
+import { Icon } from '../../../components/ui/Icon'
 import {
   formatTimeDisplay,
   getSessionEndTime,
+  getTodayISO,
   parseTimeToMinutes,
-} from '../utils/sessionUtils';
+} from '../utils/sessionUtils'
+import { isWeekendDate } from '../../sleep-settings/utils/sleepUtils'
+import { formatMinutesAsDuration } from '../../../utils/taskAdapter'
 
 function SessionCard({
   session,
@@ -14,11 +18,16 @@ function SessionCard({
   onDelete,
   onToggleComplete,
 }) {
-  const endTime = getSessionEndTime(session.startTime, session.durationMinutes);
+  const endTime = getSessionEndTime(session.startTime, session.durationMinutes)
+  const category = session.linkedTaskId
+    ? 'is-task'
+    : session.linkedGoalId
+      ? 'is-goal'
+      : 'is-general'
 
   return (
     <article
-      className={`sp-session-card ${
+      className={`sp-session-card ${category} ${session.completed ? 'is-completed' : ''} ${
         isOverlapping || hasSleepConflict ? 'is-overlapping' : ''
       }`}
       onClick={() => onEdit(session)}
@@ -27,45 +36,45 @@ function SessionCard({
       aria-label={`Edit study session ${session.title}`}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onEdit(session);
+          e.preventDefault()
+          onEdit(session)
         }
       }}
     >
       <div className="sp-session-top">
-        <span className="sp-session-time">
+        <span className="sp-session-time font-mono">
           {formatTimeDisplay(session.startTime)} – {formatTimeDisplay(endTime)}
         </span>
-        {isOverlapping && (
-          <span className="sp-overlap-badge" title="Overlaps with another session">
-            Overlap
-          </span>
-        )}
-        {hasSleepConflict && (
-          <span
-            className="sp-overlap-badge"
-            title="Conflicts with protected sleep hours"
-          >
-            Sleep Conflict
-          </span>
-        )}
+        <span className="sp-duration-pill font-mono">
+          {formatMinutesAsDuration(session.durationMinutes)}
+        </span>
       </div>
 
       <h4 className="sp-session-title">{session.title}</h4>
 
       <div className="sp-session-meta">
-        <span className="sp-duration-pill">{session.durationMinutes} min</span>
-        {session.completed && (
-          <span className="sp-link-pill sp-link-goal">Completed</span>
+        {isOverlapping && (
+          <span className="badge badge-danger" title="Overlaps with another session">
+            Overlap
+          </span>
         )}
+        {hasSleepConflict && (
+          <span
+            className="badge badge-warning"
+            title="Conflicts with protected sleep hours"
+          >
+            Sleep conflict
+          </span>
+        )}
+        {session.completed && <span className="badge badge-success">Done</span>}
         {taskTitle && (
           <span className="sp-link-pill sp-link-task" title={`Task: ${taskTitle}`}>
-            Task: {taskTitle}
+            {taskTitle}
           </span>
         )}
         {goalTitle && (
           <span className="sp-link-pill sp-link-goal" title={`Goal: ${goalTitle}`}>
-            Goal: {goalTitle}
+            {goalTitle}
           </span>
         )}
       </div>
@@ -75,52 +84,44 @@ function SessionCard({
           type="button"
           className="sp-card-action"
           onClick={(e) => {
-            e.stopPropagation();
-            onToggleComplete(session.id);
+            e.stopPropagation()
+            onToggleComplete(session.id)
           }}
         >
-          {session.completed ? 'Reopen' : 'Complete'}
-        </button>
-        <button
-          type="button"
-          className="sp-card-action"
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit(session);
-          }}
-        >
-          Edit
+          <Icon name="check" size={12} />
+          {session.completed ? 'Reopen' : 'Done'}
         </button>
         <button
           type="button"
           className="sp-card-action is-danger"
           onClick={(e) => {
-            e.stopPropagation();
-            onDelete(session.id);
+            e.stopPropagation()
+            onDelete(session.id)
           }}
+          aria-label={`Delete ${session.title}`}
         >
-          Delete
+          <Icon name="trash" size={12} />
         </button>
       </div>
     </article>
-  );
+  )
 }
 
 export function CalendarGrid({
-  viewMode,
   days,
   sessions,
+  viewMode,
   overlappingIds,
   sleepConflictIds = new Set(),
-  academicTasks = [],
-  personalGoals = [],
-  onAddForDate,
+  sleepSettings = null,
+  taskMap = {},
+  goalMap = {},
+  onAddSessionForDay,
   onEditSession,
   onDeleteSession,
   onToggleCompleteSession,
 }) {
-  const taskMap = new Map(academicTasks.map((t) => [t.id, t.title]));
-  const goalMap = new Map(personalGoals.map((g) => [g.id, g.title]));
+  const todayISO = getTodayISO()
 
   return (
     <div
@@ -129,41 +130,76 @@ export function CalendarGrid({
       }`}
     >
       {days.map((day) => {
+        const isPastDay = day.dateStr < todayISO
         const daySessions = sessions
           .filter((s) => s.date === day.dateStr)
           .sort(
             (a, b) =>
               parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime)
-          );
+          )
+        const totalMins = daySessions.reduce(
+          (sum, s) => sum + (Number(s.durationMinutes) || 0),
+          0
+        )
+        const schedule = sleepSettings
+          ? isWeekendDate(day.dateStr)
+            ? sleepSettings.weekend
+            : sleepSettings.weekday
+          : null
 
         return (
           <section
             key={day.dateStr}
-            className={`sp-day-column ${day.isToday ? 'is-today' : ''}`}
+            className={`sp-day-column folio-card ${day.isToday ? 'is-today' : ''}`}
             aria-label={day.fullLabel}
           >
             <header className="sp-day-header">
-              <div className="sp-day-title">
-                <span className="sp-day-weekday">{day.weekday}</span>
-                <span className="sp-day-date">
-                  {day.monthShort} {day.dayNumber}
-                </span>
+              <div>
+                <p className="sp-day-weekday font-mono">{day.weekday}</p>
+                <div className="sp-day-date-row">
+                  <h3 className="sp-day-number">
+                    {day.dayNumber} <span>{day.monthShort}</span>
+                  </h3>
+                  {day.isToday && <span className="badge badge-primary">Today</span>}
+                </div>
               </div>
-              <button
-                type="button"
-                className="sp-add-day-btn"
-                onClick={() => onAddForDate(day.dateStr)}
-                aria-label={`Add study session on ${day.fullLabel}`}
-              >
-                + Add
-              </button>
+              {!isPastDay && (
+                <button
+                  type="button"
+                  className="sp-day-add-btn"
+                  title={`Add study session on ${day.fullLabel}`}
+                  aria-label={`Add study session on ${day.fullLabel}`}
+                  onClick={() => onAddSessionForDay(day.dateStr)}
+                >
+                  <Icon name="plus" size={14} />
+                </button>
+              )}
             </header>
 
-            <div className="sp-day-body">
+            <div className="sp-day-meta font-mono">
+              <span>{totalMins > 0 ? `${formatMinutesAsDuration(totalMins)} planned` : 'Open day'}</span>
+              {schedule && (
+                <span className="sp-sleep-tag" title="Protected wake window">
+                  <Icon name="moon" size={11} />
+                  {schedule.wakeTime}–{schedule.bedtime}
+                </span>
+              )}
+            </div>
+
+            <div className="sp-day-sessions">
               {daySessions.length === 0 ? (
-                <div className="sp-empty-day">
-                  <p>No sessions scheduled</p>
-                </div>
+                isPastDay ? (
+                  <div className="sp-empty-day-past">Past day</div>
+                ) : (
+                  <button
+                    type="button"
+                    className="sp-empty-day-btn"
+                    onClick={() => onAddSessionForDay(day.dateStr)}
+                  >
+                    <Icon name="plus" size={13} />
+                    Add block
+                  </button>
+                )
               ) : (
                 daySessions.map((session) => (
                   <SessionCard
@@ -172,10 +208,10 @@ export function CalendarGrid({
                     isOverlapping={overlappingIds.has(session.id)}
                     hasSleepConflict={sleepConflictIds.has(session.id)}
                     taskTitle={
-                      session.linkedTaskId ? taskMap.get(session.linkedTaskId) : ''
+                      session.linkedTaskId ? taskMap[session.linkedTaskId] : ''
                     }
                     goalTitle={
-                      session.linkedGoalId ? goalMap.get(session.linkedGoalId) : ''
+                      session.linkedGoalId ? goalMap[session.linkedGoalId] : ''
                     }
                     onEdit={onEditSession}
                     onDelete={onDeleteSession}
@@ -185,8 +221,8 @@ export function CalendarGrid({
               )}
             </div>
           </section>
-        );
+        )
       })}
     </div>
-  );
+  )
 }

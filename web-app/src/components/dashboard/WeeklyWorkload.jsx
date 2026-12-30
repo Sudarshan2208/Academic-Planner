@@ -1,48 +1,120 @@
+import { useMemo, useState } from 'react'
+import { addDaysISO, formatHours, toISODate } from '../../utils/taskAdapter'
 import './weeklyWorkload.css'
 
-export default function WeeklyWorkload({ sessions = [] }) {
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date()
-    date.setHours(12, 0, 0, 0)
-    date.setDate(date.getDate() + index)
-    const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
-    const matching = sessions.filter((session) => session.date === key)
-    const minutes = matching.reduce((sum, session) => sum + Math.max(0, Number(session.durationMinutes) || 0), 0)
-    const completed = matching.filter((session) => session.completed).reduce((sum, session) => sum + Math.max(0, Number(session.durationMinutes) || 0), 0)
-    return { key, label: date.toLocaleDateString(undefined, { weekday: 'short' }), minutes, completed }
-  })
-  const maximum = Math.max(60, ...days.map((day) => day.minutes))
-  const total = days.reduce((sum, day) => sum + day.minutes, 0)
-  const hours = (minutes) => Number((minutes / 60).toFixed(1))
+export default function WeeklyWorkload({ sessions = [], onSelectDay }) {
+  const [todayISO] = useState(() => toISODate(new Date()))
+
+  const { days, totalMinutes, completedMinutes, maxMinutes } = useMemo(() => {
+    const built = Array.from({ length: 7 }, (_, offset) => {
+      const dateStr = addDaysISO(todayISO, offset)
+      const d = new Date(`${dateStr}T00:00:00`)
+      const daySessions = sessions.filter((s) => s.date === dateStr)
+      const scheduled = daySessions.reduce(
+        (sum, s) => sum + (Number(s.durationMinutes) || 0),
+        0
+      )
+      const completed = daySessions.reduce(
+        (sum, s) => (s.completed ? sum + (Number(s.durationMinutes) || 0) : sum),
+        0
+      )
+      return {
+        key: dateStr,
+        label: offset === 0 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' }),
+        subLabel: d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+        scheduled,
+        completed,
+        isToday: offset === 0,
+        isOverloaded: scheduled > 360,
+        count: daySessions.length,
+      }
+    })
+    const total = built.reduce((sum, d) => sum + d.scheduled, 0)
+    const done = built.reduce((sum, d) => sum + d.completed, 0)
+    const peak = Math.max(180, ...built.map((d) => d.scheduled))
+    return { days: built, totalMinutes: total, completedMinutes: done, maxMinutes: peak }
+  }, [sessions, todayISO])
+
+  const completionPct = totalMinutes > 0 ? Math.round((completedMinutes / totalMinutes) * 100) : 0
+  const thresholdPct = Math.min(100, (360 / maxMinutes) * 100)
 
   return (
-    <section className="weekly-workload" aria-label="Study workload for the next seven days">
-      <header className="weekly-workload-header">
+    <section className="weekly-workload folio-card" aria-label="Seven-day study workload outlook">
+      <header className="weekly-header">
         <div>
-          <p className="weekly-eyebrow">STUDY ACTIVITY</p>
-          <h2>Workload outlook</h2>
-          <p>Scheduled study time over the next 7 days</p>
+          <p className="eyebrow">Seven-day cadence</p>
+          <h2>Study Workload Outlook</h2>
+          <p className="weekly-sub">
+            Planned vs. completed study blocks across the coming week. Click any day to inspect in planner.
+          </p>
         </div>
-        <div className="weekly-total"><strong>{hours(total)}</strong> hrs planned</div>
-      </header>
-      <div className="weekly-bars" role="list">
-        {days.map((day, index) => (
-          <div className="weekly-day" role="listitem" key={day.key}
-            aria-label={`${day.label}: ${day.minutes} minutes scheduled, ${day.completed} completed`}>
-            <span className="weekly-value">{hours(day.minutes)}h</span>
-            <div className="weekly-track" aria-hidden="true">
-              <div className="weekly-bar" style={{ height: `${day.minutes / maximum * 100}%` }}>
-                <div className="weekly-completed" style={{ height: `${day.minutes ? day.completed / day.minutes * 100 : 0}%` }} />
-              </div>
-            </div>
-            <span className={index === 0 ? 'weekly-label is-today' : 'weekly-label'}>{index === 0 ? 'Today' : day.label}</span>
+        <div className="weekly-metrics">
+          <div className="weekly-metric-pill">
+            <span>Planned</span>
+            <strong className="font-mono">{formatHours(totalMinutes / 60)}</strong>
           </div>
-        ))}
+          <div className="weekly-metric-pill is-done">
+            <span>Completed</span>
+            <strong className="font-mono">
+              {formatHours(completedMinutes / 60)} ({completionPct}%)
+            </strong>
+          </div>
+        </div>
+      </header>
+
+      <div className="weekly-chart-shell">
+        {maxMinutes >= 360 && (
+          <div
+            className="weekly-threshold"
+            style={{ bottom: `calc(${thresholdPct}% * 0.72 + 40px)` }}
+            aria-hidden="true"
+          >
+            <span>6h limit</span>
+          </div>
+        )}
+
+        <div className="weekly-bars" role="list">
+          {days.map((day) => {
+            const barPct = day.scheduled > 0 ? Math.max(8, (day.scheduled / maxMinutes) * 100) : 0
+            const donePct = day.scheduled > 0 ? (day.completed / day.scheduled) * 100 : 0
+            return (
+              <button
+                type="button"
+                className={`weekly-day ${day.isToday ? 'is-today' : ''} ${day.isOverloaded ? 'is-overloaded' : ''}`}
+                role="listitem"
+                key={day.key}
+                onClick={() => onSelectDay?.(day.key)}
+                title={`${day.label} (${day.subLabel}): ${formatHours(day.scheduled / 60)} planned, ${formatHours(day.completed / 60)} completed`}
+              >
+                <span className="weekly-value font-mono">
+                  {day.scheduled > 0 ? formatHours(day.scheduled / 60) : '—'}
+                </span>
+                <div className="weekly-track" aria-hidden="true">
+                  {day.scheduled > 0 && (
+                    <div className="weekly-bar" style={{ height: `${barPct}%` }}>
+                      <div className="weekly-completed" style={{ height: `${donePct}%` }} />
+                    </div>
+                  )}
+                </div>
+                <span className="weekly-label">{day.label}</span>
+                <span className="weekly-sublabel font-mono">{day.subLabel}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
-      <div className="weekly-legend">
-        <span><i className="weekly-dot" /> Planned</span>
-        <span><i className="weekly-dot is-completed" /> Completed</span>
-      </div>
+
+      <footer className="weekly-legend">
+        <span>
+          <i className="weekly-dot is-planned" /> Planned
+        </span>
+        <span>
+          <i className="weekly-dot is-completed" /> Completed
+        </span>
+        <span>
+          <i className="weekly-dot is-overload" /> Above 6h threshold
+        </span>
+      </footer>
     </section>
   )
 }
