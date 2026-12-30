@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { useAuth } from './hooks/useAuth'
-import AuthPage from './components/auth/AuthPage'
 
 import Sidebar from './components/layout/Sidebar'
 import TopBar from './components/layout/TopBar'
@@ -92,7 +91,7 @@ function App() {
   const userId = user?.id ?? null
 
   const [initialSession] = useState(loadCurrentSession)
-  const [useFrontendLoginFallback, setUseFrontendLoginFallback] = useState(false)
+  const [useFrontendLoginFallback, setUseFrontendLoginFallback] = useState(true)
   const [localAccount, setLocalAccount] = useState(initialSession)
   const role = authRole || localAccount?.role || 'student'
   const effectiveIsAdmin = isAdmin || role === 'admin'
@@ -776,19 +775,6 @@ function App() {
   }
 
   if (showLanding) {
-    if (!useFrontendLoginFallback) {
-      return (
-        <>
-          <AuthPage />
-          <div style={{ position: 'fixed', bottom: 16, right: 16, zIndex: 50 }}>
-            <button type="button" onClick={() => setUseFrontendLoginFallback(true)}>
-              Use workspace login
-            </button>
-          </div>
-        </>
-      )
-    }
-
     return (
       <>
         <LoginPage

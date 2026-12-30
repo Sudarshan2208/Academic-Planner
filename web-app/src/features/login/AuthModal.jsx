@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase'
 import { Icon } from '../../components/ui/Icon'
 import { ComboSelect } from '../../components/ui/ComboSelect'
 import {
@@ -104,7 +105,7 @@ export function AuthModal({
     setError('')
   }
 
-  function handleLoginSubmit(e) {
+  async function handleLoginSubmit(e) {
     e.preventDefault()
     setError('')
     const emailClean = loginEmail.trim().toLowerCase()
@@ -112,28 +113,16 @@ export function AuthModal({
       setError('Please enter both your email address and password.')
       return
     }
-    const freshAccounts = loadLocalAccounts()
-    const mergedAccounts = [
-      ...accounts,
-      ...freshAccounts.filter((fa) => !accounts.some((a) => a.id === fa.id)),
-    ]
-    const match = mergedAccounts.find(
-      (a) => a.email.toLowerCase() === emailClean && a.role === role
-    )
-    if (!match) {
-      setError(
-        `No ${role === 'admin' ? 'admin' : 'student'} account found for this email yet. Switch to Sign up to create an account first.`
-      )
-      return
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: emailClean,
+      password: loginPassword,
+    })
+    if (signInError) {
+      setError(signInError.message)
     }
-    if (match.password !== loginPassword) {
-      setError('Incorrect password for this account.')
-      return
-    }
-    onLoginSuccess?.(match)
   }
 
-  function handleAdminSignupSubmit(e) {
+  async function handleAdminSignupSubmit(e) {
     e.preventDefault()
     setError('')
     if (!adminForm.fullName.trim() || !adminForm.email.trim() || !adminForm.institution.trim()) {
@@ -149,17 +138,31 @@ export function AuthModal({
       return
     }
     const emailClean = adminForm.email.trim().toLowerCase()
-    const freshAccounts = loadLocalAccounts()
-    if ([...accounts, ...freshAccounts].some((a) => a.email.toLowerCase() === emailClean)) {
-      setError('An account with this email already exists.')
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: emailClean,
+      password: adminForm.password,
+      options: {
+        data: {
+          full_name: adminForm.fullName.trim(),
+          role: 'admin',
+          institution: adminForm.institution.trim(),
+          department: adminForm.department.trim(),
+        },
+      },
+    })
+    if (signUpError) {
+      setError(signUpError.message)
+      return
+    }
+    if (data?.user && !data?.session) {
+      setError('Account created! Please check your email to confirm your address before signing in.')
       return
     }
     const newAccount = {
-      id: `adm-${Date.now()}`,
+      id: data?.user?.id || `adm-${Date.now()}`,
       role: 'admin',
       fullName: adminForm.fullName.trim(),
       email: emailClean,
-      password: adminForm.password,
       institution: adminForm.institution.trim(),
       department: adminForm.department.trim(),
       designation: adminForm.designation.trim(),
@@ -167,7 +170,6 @@ export function AuthModal({
       createdAt: new Date().toISOString(),
     }
     setPendingAdminAccount(newAccount)
-    onRegisterAdmin?.(newAccount)
     setStep('admin-code')
   }
 
@@ -195,7 +197,7 @@ export function AuthModal({
     setCopied(true)
   }
 
-  function handleStudentSignupSubmit(e) {
+  async function handleStudentSignupSubmit(e) {
     e.preventDefault()
     setError('')
     const emailClean = studentForm.email.trim().toLowerCase()
@@ -209,11 +211,6 @@ export function AuthModal({
     }
     if (studentForm.password !== studentForm.confirmPassword) {
       setError('Passwords do not match.')
-      return
-    }
-    const freshAccounts = loadLocalAccounts()
-    if ([...accounts, ...freshAccounts].some((a) => a.email.toLowerCase() === emailClean)) {
-      setError('An account with this email already exists.')
       return
     }
 
@@ -241,21 +238,27 @@ export function AuthModal({
         )
         return
       }
-      const newAccount = {
-        id: `stu-${Date.now()}`,
-        role: 'student',
-        underAdmin: true,
-        fullName: derivedStudentName || 'Student',
+      const { data, error: signUpError } = await supabase.auth.signUp({
         email: emailClean,
         password: studentForm.password,
-        institution: matchedCode.institution || '',
-        course: '',
-        semester: '',
-        studentId: studentForm.studentId.trim().toUpperCase(),
-        joinCodeUsed: matchedCode.code,
-        createdAt: new Date().toISOString(),
+        options: {
+          data: {
+            full_name: derivedStudentName || 'Student',
+            role: 'student',
+            student_identifier: studentForm.studentId.trim().toUpperCase(),
+            institution: matchedCode.institution || '',
+            course: '',
+            semester: '',
+          },
+        },
+      })
+      if (signUpError) {
+        setError(signUpError.message)
+        return
       }
-      onRegisterStudent?.(newAccount, matchedCode.id)
+      if (data?.user && !data?.session) {
+        setError('Account created! Please check your email to confirm your address before signing in.')
+      }
       return
     }
 
@@ -264,22 +267,27 @@ export function AuthModal({
       setError('Please enter your full name and college name.')
       return
     }
-    const newAccount = {
-      id: `stu-${Date.now()}`,
-      role: 'student',
-      underAdmin: false,
-      fullName: studentForm.fullName.trim(),
+    const { data, error: signUpError } = await supabase.auth.signUp({
       email: emailClean,
       password: studentForm.password,
-      institution: studentForm.institution.trim(),
-      course: studentForm.course.trim(),
-      semester: studentForm.semester.trim(),
-      studentId: studentForm.studentId.trim(),
-      documentName: studentForm.documentName,
-      joinCodeUsed: '',
-      createdAt: new Date().toISOString(),
+      options: {
+        data: {
+          full_name: studentForm.fullName.trim(),
+          role: 'student',
+          student_identifier: studentForm.studentId.trim(),
+          institution: studentForm.institution.trim(),
+          course: studentForm.course.trim(),
+          semester: studentForm.semester.trim(),
+        },
+      },
+    })
+    if (signUpError) {
+      setError(signUpError.message)
+      return
     }
-    onRegisterStudent?.(newAccount, null)
+    if (data?.user && !data?.session) {
+      setError('Account created! Please check your email to confirm your address before signing in.')
+    }
   }
 
   return (
