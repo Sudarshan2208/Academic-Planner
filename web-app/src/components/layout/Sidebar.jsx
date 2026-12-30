@@ -1,14 +1,30 @@
 import './Sidebar.css'
+import { useAuth } from '../../hooks/useAuth'
 
-const navigationItems = [
+const baseNavigationItems = [
   { label: 'Overview', icon: '◫' },
   { label: 'Academic Work', icon: '▤' },
   { label: 'Study planner', icon: '▦' },
   { label: 'Personal goals', icon: '◎' },
-  { label: 'Workload insights', icon: '⌁' }
+  { label: 'Workload insights', icon: '⌁' },
+  { label: 'Sleep Settings', icon: '☾' }
 ]
 
 export default function Sidebar({ activePage, onNavigate }) {
+  const { profile, isAdmin, isStudent } = useAuth()
+
+  const navigationItems = isAdmin
+    ? [
+        { label: 'Overview', icon: '◫' },
+        { label: 'Admin Portal', icon: '⚙' },
+      ]
+    : [
+        ...baseNavigationItems,
+        ...(isStudent ? [{ label: 'Coursework', icon: '◈' }] : []),
+      ]
+
+  const displayName = profile?.full_name || (isAdmin ? 'Admin' : 'Student')
+  const avatarLetter = displayName[0]?.toUpperCase() || 'U'
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -49,10 +65,12 @@ export default function Sidebar({ activePage, onNavigate }) {
       </section>
 
       <div className="sidebar-profile">
-        <div className="sidebar-avatar" aria-hidden="true">S</div>
+        <div className="sidebar-avatar" aria-hidden="true">{avatarLetter}</div>
         <div>
-          <div className="sidebar-profile-name">Student</div>
-          <div className="sidebar-profile-caption">Academic workspace</div>
+          <div className="sidebar-profile-name">{displayName}</div>
+          <div className="sidebar-profile-caption">
+            {isAdmin ? 'Admin workspace' : 'Academic workspace'}
+          </div>
         </div>
       </div>
     </aside>

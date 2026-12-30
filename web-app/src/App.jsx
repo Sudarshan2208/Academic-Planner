@@ -1,4 +1,7 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+
+import { useAuth } from './hooks/useAuth'
+import AuthPage from './components/auth/AuthPage'
 
 import Sidebar from './components/layout/Sidebar'
 import TopBar from './components/layout/TopBar'
@@ -11,6 +14,8 @@ import { StudyPlannerPage } from './features/study-planner/StudyPlannerPage'
 import { PersonalGoalsPage } from './features/personal-goals/PersonalGoalsPage'
 import { SleepSettingsPage } from './features/sleep-settings/SleepSettingsPage'
 import { WorkloadInsightsPage } from './features/workload-insights/WorkloadInsightsPage'
+import { AdminPortalPage } from './features/academic-management/AdminPortalPage'
+import { StudentPortalPage } from './features/academic-management/StudentPortalPage'
 
 import { usePersonalGoals } from './features/personal-goals/hooks/usePersonalGoals'
 import { useStudySessions } from './features/study-planner/hooks/useStudySessions'
@@ -19,12 +24,18 @@ import { useSleepSettings } from './features/sleep-settings/hooks/useSleepSettin
 import './App.css'
 
 function App() {
+  const { user, profile, role, isAdmin, isStudent, loading, authError, signOut } = useAuth()
+  const userId = user?.id ?? null
   const [activePage, setActivePage] = useState('Overview')
-  const [tasks, setTasks] = useState(loadTasks)
+  const [tasks, setTasks] = useState(() => loadTasks(userId))
 
-  const goalsState = usePersonalGoals()
-  const sessionsState = useStudySessions()
-  const sleepState = useSleepSettings()
+  useEffect(() => {
+    setTasks(loadTasks(userId))
+  }, [userId])
+
+  const goalsState = usePersonalGoals(userId)
+  const sessionsState = useStudySessions(userId)
+  const sleepState = useSleepSettings(userId)
 
   const selectableGoals = useMemo(
     () => goalsState.goals.filter((goal) => !goal.archived),
@@ -34,7 +45,7 @@ function App() {
   function persistTasks(updatedTasks) {
     setTasks(updatedTasks)
 
-    const saved = saveTasks(updatedTasks)
+    const saved = saveTasks(updatedTasks, userId)
 
     if (!saved) {
       window.alert(
@@ -111,9 +122,63 @@ function App() {
           />
         )
 
+      case 'Coursework':
+        return isStudent ? <StudentPortalPage /> : <Dashboard tasks={tasks} />
+
+      case 'Admin Portal':
+        return isAdmin ? <AdminPortalPage /> : <Dashboard tasks={tasks} />
+
       default:
         return <Dashboard tasks={tasks} />
     }
+  }
+
+  if (loading) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: 'var(--color-canvas)',
+          color: 'var(--color-text-secondary)',
+          fontSize: '0.95rem',
+        }}
+      >
+        Loading your workspace...
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <AuthPage />
+  }
+
+  if (!profile || !role) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '12px',
+          backgroundColor: 'var(--color-canvas)',
+          color: 'var(--color-text)',
+          padding: '24px',
+          textAlign: 'center',
+        }}
+      >
+        <p style={{ margin: 0, color: 'var(--color-danger)' }}>
+          {authError || 'Unable to load your user profile.'}
+        </p>
+        <button type="button" onClick={signOut}>
+          Sign out
+        </button>
+      </div>
+    )
   }
 
   return (

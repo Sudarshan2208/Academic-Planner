@@ -1,0 +1,236 @@
+.portal-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.portal-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.portal-title {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--color-text);
+}
+
+.portal-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+.portal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: var(--space-3);
+}
+
+.portal-tab {
+  padding: 8px 14px;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.portal-tab.is-active {
+  background: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
+}
+
+.portal-banner {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-small);
+  font-size: 0.88rem;
+}
+
+.portal-banner-error {
+  background-color: #fdf2f0;
+  color: var(--color-danger);
+  border: 1px solid #f2cfc7;
+}
+
+.portal-banner-success {
+  background-color: #f1f6f2;
+  color: var(--color-success);
+  border: 1px solid #cbe0ce;
+}
+
+.portal-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+}
+
+@media (min-width: 900px) {
+  .portal-grid-split {
+    grid-template-columns: 340px 1fr;
+    align-items: start;
+  }
+}
+
+.portal-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+}
+
+.portal-card h2,
+.portal-card h3 {
+  margin: 0 0 var(--space-4);
+  font-size: 1.05rem;
+  color: var(--color-text);
+}
+
+.portal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.portal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.portal-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.portal-field input,
+.portal-field select,
+.portal-field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  font-size: 0.9rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-family: inherit;
+}
+
+.portal-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+
+.portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.portal-btn {
+  padding: 8px 14px;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.portal-btn-primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.portal-btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.portal-btn-danger {
+  color: var(--color-danger);
+  border-color: #f2cfc7;
+}
+
+.portal-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.portal-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.portal-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.portal-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.portal-item-title {
+  font-weight: 700;
+  color: var(--color-text);
+  font-size: 0.96rem;
+}
+
+.portal-item-meta {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.portal-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--color-canvas);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.portal-badge-published,
+.portal-badge-graded {
+  background: #f1f6f2;
+  color: var(--color-success);
+  border-color: #cbe0ce;
+}
+
+.portal-badge-draft {
+  background: #fdf6ef;
+  color: var(--color-warning);
+  border-color: #f1d9c1;
+}
+
+.portal-empty {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  margin: 0;
+}

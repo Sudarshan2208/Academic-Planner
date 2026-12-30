@@ -1,8 +1,14 @@
 const STORAGE_KEY = 'academic-planner-tasks'
 
-export function loadTasks() {
+function getTasksKey(userId) {
+  return userId ? `${STORAGE_KEY}:${userId}` : null
+}
+
+export function loadTasks(userId) {
   try {
-    const savedTasks = localStorage.getItem(STORAGE_KEY)
+    const key = getTasksKey(userId)
+    if (!key) return []
+    const savedTasks = localStorage.getItem(key)
 
     if (!savedTasks) {
       return []
@@ -17,10 +23,12 @@ export function loadTasks() {
   }
 }
 
-export function saveTasks(tasks) {
+export function saveTasks(tasks, userId) {
   try {
+    const key = getTasksKey(userId)
+    if (!key) return false
     localStorage.setItem(
-      STORAGE_KEY,
+      key,
       JSON.stringify(tasks)
     )
 

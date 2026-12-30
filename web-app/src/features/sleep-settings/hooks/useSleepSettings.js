@@ -4,9 +4,15 @@ import {
   SLEEP_STORAGE_KEY,
 } from '../utils/sleepUtils';
 
-function loadSleepSettingsFromStorage() {
+function getSleepKey(userId) {
+  return userId ? `${SLEEP_STORAGE_KEY}:${userId}` : null;
+}
+
+function loadSleepSettingsFromStorage(userId) {
   try {
-    const raw = window.localStorage.getItem(SLEEP_STORAGE_KEY);
+    const key = getSleepKey(userId);
+    if (!key) return DEFAULT_SLEEP_SETTINGS;
+    const raw = window.localStorage.getItem(key);
     if (!raw) return DEFAULT_SLEEP_SETTINGS;
     const parsed = JSON.parse(raw);
     return {
@@ -33,21 +39,27 @@ function loadSleepSettingsFromStorage() {
 /**
  * Manages sleep & break preferences in state and persists them to localStorage.
  */
-export function useSleepSettings() {
+export function useSleepSettings(userId) {
   const [sleepSettings, setSleepSettings] = useState(
-    loadSleepSettingsFromStorage
+    () => loadSleepSettingsFromStorage(userId)
   );
 
   useEffect(() => {
+    setSleepSettings(loadSleepSettingsFromStorage(userId));
+  }, [userId]);
+
+  useEffect(() => {
+    const key = getSleepKey(userId);
+    if (!key) return;
     try {
       window.localStorage.setItem(
-        SLEEP_STORAGE_KEY,
+        key,
         JSON.stringify(sleepSettings)
       );
     } catch {
       // Ignore storage quota or private-browsing errors
     }
-  }, [sleepSettings]);
+  }, [sleepSettings, userId]);
 
   const updateSleepSettings = useCallback((nextSettings) => {
     setSleepSettings({

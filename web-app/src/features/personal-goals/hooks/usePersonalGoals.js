@@ -1,9 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { GOALS_STORAGE_KEY } from '../utils/goalUtils';
 
-function loadGoalsFromStorage() {
+function getGoalsKey(userId) {
+  return userId ? `${GOALS_STORAGE_KEY}:${userId}` : null;
+}
+
+function loadGoalsFromStorage(userId) {
   try {
-    const raw = window.localStorage.getItem(GOALS_STORAGE_KEY);
+    const key = getGoalsKey(userId);
+    if (!key) return [];
+    const raw = window.localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -22,16 +28,22 @@ function generateGoalId() {
 /**
  * Manages personal goals in state and persists them to localStorage.
  */
-export function usePersonalGoals() {
-  const [goals, setGoals] = useState(loadGoalsFromStorage);
+export function usePersonalGoals(userId) {
+  const [goals, setGoals] = useState(() => loadGoalsFromStorage(userId));
 
   useEffect(() => {
+    setGoals(loadGoalsFromStorage(userId));
+  }, [userId]);
+
+  useEffect(() => {
+    const key = getGoalsKey(userId);
+    if (!key) return;
     try {
-      window.localStorage.setItem(GOALS_STORAGE_KEY, JSON.stringify(goals));
+      window.localStorage.setItem(key, JSON.stringify(goals));
     } catch {
       // Ignore storage quota or private-browsing errors
     }
-  }, [goals]);
+  }, [goals, userId]);
 
   const addGoal = useCallback((data) => {
     const newGoal = {

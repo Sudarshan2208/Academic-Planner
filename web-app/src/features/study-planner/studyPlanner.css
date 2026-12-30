@@ -506,3 +506,30 @@
   gap: 0.5rem;
   margin-left: auto;
 }
+
+
+/* Responsive & overflow fixes for weekly/daily calendar views */
+.study-planner-page,
+.calendar-container,
+.calendar-grid {
+  max-width: 100%;
+  overflow-x: auto;
+  box-sizing: border-box;
+}
+
+.calendar-grid .session-card,
+.day-column .session-card {
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 768px) {
+  .study-planner-header,
+  .study-planner-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

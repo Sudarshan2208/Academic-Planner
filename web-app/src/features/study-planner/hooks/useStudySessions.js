@@ -1,9 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { STORAGE_KEY } from '../utils/sessionUtils';
 
-function loadSessionsFromStorage() {
+function getSessionsKey(userId) {
+  return userId ? `${STORAGE_KEY}:${userId}` : null
+}
+
+function loadSessionsFromStorage(userId) {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const key = getSessionsKey(userId)
+    if (!key) return []
+    const raw = window.localStorage.getItem(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -22,16 +28,22 @@ function generateId() {
 /**
  * Manages study sessions in state and persists them to localStorage.
  */
-export function useStudySessions() {
-  const [sessions, setSessions] = useState(loadSessionsFromStorage);
+export function useStudySessions(userId) {
+  const [sessions, setSessions] = useState(() => loadSessionsFromStorage(userId));
 
   useEffect(() => {
+    setSessions(loadSessionsFromStorage(userId));
+  }, [userId]);
+
+  useEffect(() => {
+    const key = getSessionsKey(userId);
+    if (!key) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      window.localStorage.setItem(key, JSON.stringify(sessions));
     } catch {
       // Ignore storage quota or private-browsing errors
     }
-  }, [sessions]);
+  }, [sessions, userId]);
 
   const addSession = useCallback((data) => {
     const newSession = {
