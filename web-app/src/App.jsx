@@ -178,17 +178,9 @@ function App() {
       />
 
       <main className="app-main">
-        <TopBar activePage={activePage} />
+        <TopBar activePage={activePage} studentProfile={studentProfile} onNavigate={setActivePage} onBackToLogin={() => setShowLogin(true)} />
 
         <div className="app-content">
-          <div style={{ marginBottom: '16px' }}>
-            <button
-              type="button"
-              onClick={() => setShowLogin(true)}
-            >
-              Back to Login
-            </button>
-          </div>
 
           {renderPage()}
         </div>
@@ -198,3 +190,4 @@ function App() {
 }
 
 export default App
+

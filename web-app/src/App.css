@@ -18,3 +18,5 @@
   .app-main { margin-left: 0; }
   .app-content { padding: 20px 16px; }
 }
+/* Editorial headings across workspace pages */
+.app-content h1, .app-content h2 { font-family: var(--font-heading); font-weight: 400; }

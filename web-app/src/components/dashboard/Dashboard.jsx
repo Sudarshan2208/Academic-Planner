@@ -1,6 +1,13 @@
 import './Dashboard.css'
 import WeeklyWorkload from './WeeklyWorkload'
 
+const metricIcons = [
+  <><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></>,
+  <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v4"/></>,
+  <><path d="M5 20h14M7 4h10M7 20c0-5 5-6 5-8s-5-3-5-8m10 16c0-5-5-6-5-8s5-3 5-8"/></>,
+  <><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></>
+]
+
 function Dashboard({
   tasks = [],
   studentProfile = null,
@@ -149,7 +156,7 @@ function Dashboard({
               className="summary-icon"
               aria-hidden="true"
             >
-              {card.icon}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{metricIcons[summaryCards.indexOf(card)]}</svg>
             </div>
 
             <h2>{card.title}</h2>
@@ -256,3 +263,4 @@ function Dashboard({
 }
 
 export default Dashboard
+
