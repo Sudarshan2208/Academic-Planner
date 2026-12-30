@@ -3,6 +3,32 @@ import {
   DEFAULT_SLEEP_SETTINGS,
   SLEEP_STORAGE_KEY,
 } from '../utils/sleepUtils';
+import { supabase } from '../../../lib/supabase';
+
+function mapRowToSleep(row) {
+  return {
+    weekday: {
+      bedtime: typeof row.weekday_bedtime === 'string' ? row.weekday_bedtime.slice(0, 5) : DEFAULT_SLEEP_SETTINGS.weekday.bedtime,
+      wakeTime: typeof row.weekday_wake_time === 'string' ? row.weekday_wake_time.slice(0, 5) : DEFAULT_SLEEP_SETTINGS.weekday.wakeTime,
+    },
+    weekend: {
+      bedtime: typeof row.weekend_bedtime === 'string' ? row.weekend_bedtime.slice(0, 5) : DEFAULT_SLEEP_SETTINGS.weekend.bedtime,
+      wakeTime: typeof row.weekend_wake_time === 'string' ? row.weekend_wake_time.slice(0, 5) : DEFAULT_SLEEP_SETTINGS.weekend.wakeTime,
+    },
+    breakMinutes: Number(row.break_minutes ?? DEFAULT_SLEEP_SETTINGS.breakMinutes),
+  };
+}
+
+function mapSleepToRow(settings, userId) {
+  return {
+    user_id: userId,
+    weekday_bedtime: settings.weekday.bedtime,
+    weekday_wake_time: settings.weekday.wakeTime,
+    weekend_bedtime: settings.weekend.bedtime,
+    weekend_wake_time: settings.weekend.wakeTime,
+    break_minutes: Number(settings.breakMinutes),
+  };
+}
 
 function getSleepKey(userId) {
   return userId ? `${SLEEP_STORAGE_KEY}:${userId}` : null;
@@ -45,7 +71,31 @@ export function useSleepSettings(userId) {
   );
 
   useEffect(() => {
-    setSleepSettings(loadSleepSettingsFromStorage(userId));
+    const localSleep = loadSleepSettingsFromStorage(userId);
+    setSleepSettings(localSleep);
+    if (!userId) return;
+
+    let cancelled = false;
+    async function syncFromSupabase() {
+      const { data, error } = await supabase
+        .from('sleep_settings')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (cancelled || error) return;
+
+      if (data) {
+        setSleepSettings(mapRowToSleep(data));
+      } else {
+        await supabase
+          .from('sleep_settings')
+          .upsert(mapSleepToRow(localSleep, userId), { onConflict: 'user_id' });
+      }
+    }
+    syncFromSupabase();
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -62,16 +112,29 @@ export function useSleepSettings(userId) {
   }, [sleepSettings, userId]);
 
   const updateSleepSettings = useCallback((nextSettings) => {
-    setSleepSettings({
+    const normalized = {
       weekday: { ...nextSettings.weekday },
       weekend: { ...nextSettings.weekend },
       breakMinutes: Number(nextSettings.breakMinutes),
-    });
-  }, []);
+    };
+    setSleepSettings(normalized);
+    if (userId) {
+      supabase
+        .from('sleep_settings')
+        .upsert(mapSleepToRow(normalized, userId), { onConflict: 'user_id' })
+        .then(() => {});
+    }
+  }, [userId]);
 
   const resetSleepSettings = useCallback(() => {
     setSleepSettings(DEFAULT_SLEEP_SETTINGS);
-  }, []);
+    if (userId) {
+      supabase
+        .from('sleep_settings')
+        .upsert(mapSleepToRow(DEFAULT_SLEEP_SETTINGS, userId), { onConflict: 'user_id' })
+        .then(() => {});
+    }
+  }, [userId]);
 
   return {
     sleepSettings,
