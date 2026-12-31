@@ -56,3 +56,35 @@ Academic-Planner/
     └── functions/
         ├── send-academic-email/ # Resend API transactional email function
         └── deadline-reminders/  # Scheduled reminder Edge Function
+
+```
+## Local Setup (`web-app`)
+
+1. Install dependencies:
+   ```bash
+   cd web-app
+   npm install
+   ```
+2. Create `web-app/.env.local` with your Supabase project credentials:
+   ```env
+   VITE_SUPABASE_URL=https://gqubqobiumjsycdtqmcs.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=<your-supabase-publishable-key>
+   ```
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+4. Build for production:
+   ```bash
+   npm run build
+   ```
+
+## Backend Setup (Supabase)
+
+1. Run `supabase/migrations/add_join_codes.sql` in the **Supabase SQL Editor**.
+2. Set secrets and deploy Edge Functions:
+   ```bash
+   npx supabase secrets set RESEND_API_KEY="..." REMINDER_FROM_EMAIL="..." CRON_SECRET="..."
+   npx supabase functions deploy send-academic-email
+   npx supabase functions deploy deadline-reminders
+   ```
