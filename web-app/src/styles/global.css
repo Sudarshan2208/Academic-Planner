@@ -467,3 +467,227 @@ p {
   white-space: nowrap;
   border: 0;
 }
+
+/* =====================================================================
+   Global Interactive Block Pop, Enlarge & High-Contrast Hover System
+   Makes every working card, tile, row, slot, and bar feel tactile and
+   lively without shifting layout geometry.
+   ===================================================================== */
+
+/* Tier 1 — Primary working cards, KPI tiles, and section panels */
+.folio-card,
+.kpi-card,
+.aw-stat,
+.task-card,
+.dash-panel,
+.timeline-card,
+.focus-banner,
+.pg-card,
+.pg-stat,
+.wi-card,
+.wi-kpi-cell,
+.cw-card,
+.cw-kpi,
+.portal-card,
+.portal-kpi-cell,
+.portal-ann-card,
+.slot-item,
+.slot-work-card,
+.tracker-kpi,
+.tc-kpi,
+.sp-sum-cell,
+.sp-day-column {
+  transition:
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 170ms ease,
+    background-color 170ms ease,
+    filter 170ms ease;
+  will-change: transform;
+}
+
+.kpi-card:hover,
+.aw-stat:hover,
+.task-card:hover,
+.pg-card:hover,
+.pg-stat:hover,
+.wi-kpi-cell:hover,
+.cw-kpi:hover,
+.portal-card:hover,
+.portal-kpi-cell:hover,
+.portal-ann-card:hover,
+.slot-item:hover,
+.slot-work-card:hover,
+.tracker-kpi:hover,
+.tc-kpi:hover,
+.sp-sum-cell:hover,
+.focus-banner:hover {
+  position: relative;
+  z-index: 4;
+  transform: translateY(-3px) scale(1.018);
+  border-color: #142136;
+  box-shadow: 0 12px 26px rgba(14, 23, 38, 0.16);
+  filter: contrast(1.04);
+}
+
+.folio-card:hover,
+.dash-panel:hover,
+.timeline-card:hover,
+.wi-card:hover,
+.cw-card:hover,
+.sp-day-column:hover {
+  position: relative;
+  z-index: 3;
+  transform: translateY(-2px) scale(1.008);
+  border-color: #334155;
+  box-shadow: 0 12px 28px rgba(14, 23, 38, 0.13);
+}
+
+/* Tier 2 — Inner working rows, list items, task/session blocks & chips */
+.guide-row,
+.priority-item,
+.session-feed-item,
+.timeline-row,
+.ann-feed-item,
+.goal-strip-item,
+.task-effort-block,
+.tc-block-item,
+.tracker-student-row,
+.cw-day-row,
+.cw-subj-item,
+.wi-alloc-row,
+.wi-cap-row,
+.wi-risk-item,
+.wi-overload-box,
+.portal-feedback-box,
+.portal-file-chip,
+.weekly-metric-pill,
+.sp-session-card {
+  transition:
+    transform 155ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 155ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 155ms ease,
+    background-color 155ms ease,
+    color 155ms ease,
+    filter 155ms ease;
+}
+
+.guide-row:hover,
+.priority-item:hover,
+.session-feed-item:hover,
+.timeline-row:hover,
+.ann-feed-item:hover,
+.goal-strip-item:hover,
+.task-effort-block:hover,
+.tc-block-item:hover,
+.tracker-student-row:hover,
+.cw-day-row:hover,
+.cw-subj-item:hover,
+.wi-alloc-row:hover,
+.wi-cap-row:hover,
+.wi-risk-item:hover,
+.wi-overload-box:hover,
+.portal-feedback-box:hover,
+.portal-file-chip:hover,
+.weekly-metric-pill:hover,
+.sp-session-card:hover {
+  position: relative;
+  z-index: 5;
+  transform: translateY(-2px) scale(1.016);
+  border-color: #142136;
+  box-shadow: 0 9px 20px rgba(14, 23, 38, 0.16);
+  filter: contrast(1.05);
+}
+
+/* Tier 3 — Chart columns, bars & quick-select blocks */
+.weekly-day,
+.wi-bar-col,
+.admin-bar-track,
+.cw-day-bar-track,
+.sp-preset-btn {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.weekly-day:hover,
+.wi-bar-col:hover {
+  position: relative;
+  z-index: 4;
+  transform: translateY(-3px) scale(1.04);
+  filter: brightness(1.06) contrast(1.08);
+}
+
+.admin-bar-track:hover,
+.cw-day-bar-track:hover {
+  transform: scaleY(1.22);
+  filter: brightness(1.08) saturate(1.12);
+  box-shadow: 0 4px 12px rgba(14, 23, 38, 0.2);
+}
+
+.sp-preset-btn:hover:not(.is-active) {
+  transform: translateY(-1.5px) scale(1.04);
+  border-color: #142136;
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Avoid hover zoom on huge page containers when interacting with modals/drawers */
+.sp-modal:hover,
+.drawer-panel:hover,
+.lp-card:hover {
+  transform: none;
+}
+
+/* Respect reduced motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+  .folio-card,
+  .kpi-card,
+  .aw-stat,
+  .task-card,
+  .dash-panel,
+  .timeline-card,
+  .focus-banner,
+  .pg-card,
+  .pg-stat,
+  .wi-card,
+  .wi-kpi-cell,
+  .cw-card,
+  .cw-kpi,
+  .portal-card,
+  .portal-kpi-cell,
+  .portal-ann-card,
+  .slot-item,
+  .slot-work-card,
+  .tracker-kpi,
+  .tc-kpi,
+  .sp-sum-cell,
+  .sp-day-column,
+  .guide-row,
+  .priority-item,
+  .session-feed-item,
+  .timeline-row,
+  .ann-feed-item,
+  .goal-strip-item,
+  .task-effort-block,
+  .tc-block-item,
+  .tracker-student-row,
+  .cw-day-row,
+  .cw-subj-item,
+  .wi-alloc-row,
+  .wi-cap-row,
+  .wi-risk-item,
+  .wi-overload-box,
+  .portal-feedback-box,
+  .portal-file-chip,
+  .weekly-metric-pill,
+  .sp-session-card,
+  .weekly-day,
+  .wi-bar-col,
+  .admin-bar-track,
+  .cw-day-bar-track,
+  .sp-preset-btn {
+    transition: none;
+  }
+}

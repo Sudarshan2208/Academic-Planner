@@ -52,8 +52,50 @@ function loadStudentProfile() {
   }
 }
 
+function clearAllLocalData() {
+  try {
+    const keys = [
+      'academic-planner-session-v1',
+      'academic-planner-accounts-v1',
+      'academic-planner-portal-v2',
+      'academic-planner-portal-v1',
+      'academic-planner-tasks',
+      'academic-planner-student-profile',
+      'academic-planner-notif-prefs-v1',
+      'academic_planner_study_sessions_v1',
+      'academic_planner_personal_goals_v1',
+      'academic_planner_sleep_settings_v1',
+    ]
+    keys.forEach((k) => localStorage.removeItem(k))
+    sessionStorage.clear()
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function loadCurrentSession() {
   try {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('reset') === '1') {
+        clearAllLocalData()
+        window.history.replaceState({}, '', window.location.pathname)
+        return null
+      }
+      const directView = params.get('view')
+      if (directView === 'student' || directView === 'admin') {
+        window.history.replaceState({}, '', window.location.pathname)
+        const quickAccount = {
+          id: directView === 'admin' ? 'preview-admin' : 'preview-student',
+          role: directView,
+          underAdmin: directView === 'student',
+          fullName: directView === 'admin' ? 'Admin' : 'Student',
+          email: '',
+        }
+        saveCurrentSession(quickAccount)
+        return quickAccount
+      }
+    }
     const saved = localStorage.getItem('academic-planner-session-v1')
     if (!saved) return null
     const parsed = JSON.parse(saved)
@@ -271,6 +313,11 @@ function App() {
     setCurrentAccount(null)
     setShowLanding(true)
     setMobileNavOpen(false)
+  }
+
+  function handleResetLocalData() {
+    clearAllLocalData()
+    window.location.href = window.location.pathname
   }
 
   // Task handlers
@@ -739,9 +786,14 @@ function App() {
           onOpenCommand={() => setCommandOpen(true)}
           onOpenMobileNav={() => setMobileNavOpen(true)}
           onBackToLogin={handleSignOut}
+          onResetLocalData={handleResetLocalData}
         />
 
-        <div className="app-content">{renderPage()}</div>
+        <div className="app-content">
+          <div className="page-stage" key={activePage}>
+            {renderPage()}
+          </div>
+        </div>
       </main>
 
       <NotificationDrawer

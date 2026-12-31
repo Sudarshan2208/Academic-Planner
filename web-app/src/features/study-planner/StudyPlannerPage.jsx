@@ -10,7 +10,10 @@ import {
 } from './utils/sessionUtils'
 import { CalendarGrid } from './components/CalendarGrid'
 import { SessionModal } from './components/SessionModal'
-import { sessionConflictsWithSleep } from '../sleep-settings/utils/sleepUtils'
+import {
+  sessionConflictsWithCommitment,
+  sessionConflictsWithSleep,
+} from '../sleep-settings/utils/sleepUtils'
 import { formatMinutesAsDuration } from '../../utils/taskAdapter'
 import './studyPlanner.css'
 
@@ -73,6 +76,15 @@ export function StudyPlannerPage({
     )
   }, [sessions, sleepSettings])
 
+  const commitmentConflictIds = useMemo(() => {
+    if (!sleepSettings) return new Set()
+    return new Set(
+      sessions
+        .filter((s) => Boolean(sessionConflictsWithCommitment(s, sleepSettings)))
+        .map((s) => s.id)
+    )
+  }, [sessions, sleepSettings])
+
   const visibleDateSet = useMemo(
     () => new Set(visibleDays.map((d) => d.dateStr)),
     [visibleDays]
@@ -95,6 +107,7 @@ export function StudyPlannerPage({
     )
     const overlapCount = visible.filter((s) => overlappingIds.has(s.id)).length
     const sleepCount = visible.filter((s) => sleepConflictIds.has(s.id)).length
+    const commitmentCount = visible.filter((s) => commitmentConflictIds.has(s.id)).length
     return {
       count: visible.length,
       totalMins,
@@ -103,8 +116,9 @@ export function StudyPlannerPage({
       goalMins,
       overlapCount,
       sleepCount,
+      commitmentCount,
     }
-  }, [sessions, visibleDateSet, overlappingIds, sleepConflictIds])
+  }, [sessions, visibleDateSet, overlappingIds, sleepConflictIds, commitmentConflictIds])
 
   const rangeLabel = useMemo(() => {
     if (visibleDays.length === 1) return visibleDays[0].fullLabel
@@ -163,7 +177,7 @@ export function StudyPlannerPage({
           <p className="eyebrow">Time architecture</p>
           <h1>Study Planner</h1>
           <p>
-            Schedule focused blocks linked to assignments and personal goals. Protected sleep windows and overlaps are detected automatically.
+            Schedule focused blocks linked to assignments and personal goals. Fixed commitments, sleep hours, and overlaps are detected automatically.
           </p>
         </div>
         <div className="page-header-actions">
@@ -250,7 +264,9 @@ export function StudyPlannerPage({
         </div>
       </div>
 
-      {(visibleStats.overlapCount > 0 || visibleStats.sleepCount > 0) && (
+      {(visibleStats.overlapCount > 0 ||
+        visibleStats.sleepCount > 0 ||
+        visibleStats.commitmentCount > 0) && (
         <div className="sp-alerts">
           {visibleStats.overlapCount > 0 && (
             <div className="sp-conflict-banner" role="alert">
@@ -258,6 +274,15 @@ export function StudyPlannerPage({
               <span>
                 <strong>{visibleStats.overlapCount}</strong> session
                 {visibleStats.overlapCount === 1 ? ' overlaps' : 's overlap'} in this view.
+              </span>
+            </div>
+          )}
+          {visibleStats.commitmentCount > 0 && (
+            <div className="sp-conflict-banner is-sleep" role="alert">
+              <Icon name="clock" size={15} />
+              <span>
+                <strong>{visibleStats.commitmentCount}</strong> session
+                {visibleStats.commitmentCount === 1 ? ' conflicts' : 's conflict'} with your fixed commitments (classes / daily blocks).
               </span>
             </div>
           )}
@@ -279,6 +304,7 @@ export function StudyPlannerPage({
         viewMode={viewMode}
         overlappingIds={overlappingIds}
         sleepConflictIds={sleepConflictIds}
+        commitmentConflictIds={commitmentConflictIds}
         sleepSettings={sleepSettings}
         taskMap={taskMap}
         goalMap={goalMap}

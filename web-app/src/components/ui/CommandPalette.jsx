@@ -31,7 +31,7 @@ export function CommandPalette({
             { id: 'nav-planner', group: 'Navigate', title: 'Study Planner', sub: 'Weekly & daily calendar with sleep protection', icon: 'calendar', action: () => onNavigate('Study planner') },
             { id: 'nav-goals', group: 'Navigate', title: 'Personal Goals', sub: 'Skill targets and weekly logged progress', icon: 'goals', action: () => onNavigate('Personal goals') },
             { id: 'nav-insights', group: 'Navigate', title: 'Workload Insights', sub: 'Capacity analytics & overloaded days', icon: 'insights', action: () => onNavigate('Workload insights') },
-            { id: 'nav-sleep', group: 'Navigate', title: 'Sleep Settings', sub: 'Bedtime, wake times & break buffers', icon: 'moon', action: () => onNavigate('Sleep Settings') },
+            { id: 'nav-sleep', group: 'Navigate', title: 'Time & Commitments', sub: 'Fixed classes, daily commitments & sleep hours', icon: 'clock', action: () => onNavigate('Sleep Settings') },
             { id: 'nav-profile', group: 'Navigate', title: 'Profile', sub: 'Personal and academic details', icon: 'user', action: () => onNavigate('Student Profile') },
             { id: 'act-sched', group: 'Actions', title: 'Run Smart Workload Scheduler', sub: 'Suggest conflict-free study sessions before deadlines', icon: 'sparkles', action: () => onOpenScheduler?.(null) },
           ]

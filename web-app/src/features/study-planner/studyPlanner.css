@@ -21,6 +21,14 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.sp-sum-cell:hover {
+  transform: translateY(-2.5px);
+  box-shadow: 0 10px 22px rgba(14, 23, 38, 0.12);
+  border-color: #64748b;
+  background: #f8fafc;
 }
 
 .sp-sum-cell strong {
@@ -173,6 +181,12 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 170ms ease, border-color 170ms ease, background 170ms ease;
+}
+
+.sp-day-column:hover {
+  border-color: #64748b;
+  box-shadow: 0 10px 26px rgba(14, 23, 38, 0.1);
 }
 
 .sp-day-column.is-today {
@@ -286,12 +300,17 @@
   background: transparent;
   color: var(--color-text-muted);
   font-size: 12px;
+  font-weight: 600;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
 .sp-empty-day-btn:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary-ink);
-  background: var(--color-primary-soft);
+  border-style: solid;
+  border-color: #142136;
+  color: #ffffff;
+  background: #142136;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(20, 33, 54, 0.22);
 }
 
 /* Session Card */
@@ -299,26 +318,38 @@
   padding: 9px 10px;
   border-radius: var(--radius-small);
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-ochre);
+  border-left: 3.5px solid var(--color-ochre);
   background: var(--color-surface-raised);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
 }
 
 .sp-session-card:hover {
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-xs);
+  transform: translateY(-3px) scale(1.015);
+  border-color: #142136;
+  background: #f0f6fc;
+  box-shadow: 0 10px 22px rgba(14, 23, 38, 0.16);
 }
 
 .sp-session-card.is-task {
   border-left-color: var(--color-primary);
 }
 
+.sp-session-card.is-task:hover {
+  background: #eef6ff;
+  border-color: var(--color-primary);
+}
+
 .sp-session-card.is-goal {
   border-left-color: var(--color-info);
+}
+
+.sp-session-card.is-goal:hover {
+  background: #e9f5f0;
+  border-color: var(--domain-goals);
 }
 
 .sp-session-card.is-completed {
@@ -444,6 +475,82 @@
   border-radius: var(--radius-large);
   box-shadow: var(--shadow-popover);
   padding: 22px 24px;
+}
+
+.sp-modal-wide {
+  width: min(580px, 100%);
+}
+
+.sm-free-panel {
+  padding: 12px 13px;
+  border-radius: var(--radius-medium);
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sm-free-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sm-free-head strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-text);
+}
+
+.sm-free-head small {
+  display: block;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.sm-bar-track {
+  height: 20px;
+}
+
+.sm-slot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sm-slot-chip {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid #6ec4a3;
+  background: #e3f4ee;
+  color: #0e4f3d;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sm-slot-chip:hover {
+  background: #0e4f3d;
+  border-color: #0e4f3d;
+  color: #ffffff;
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 6px 14px rgba(14, 79, 61, 0.28);
+}
+
+.sm-no-slots {
+  font-size: 11.5px;
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+.sm-smart-note {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-info);
 }
 
 .sp-modal-header {

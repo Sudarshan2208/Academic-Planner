@@ -1,14 +1,14 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react'
 import {
   DEFAULT_SLEEP_SETTINGS,
   SLEEP_STORAGE_KEY,
-} from '../utils/sleepUtils';
+} from '../utils/sleepUtils'
 
 function loadSleepSettingsFromStorage() {
   try {
-    const raw = window.localStorage.getItem(SLEEP_STORAGE_KEY);
-    if (!raw) return DEFAULT_SLEEP_SETTINGS;
-    const parsed = JSON.parse(raw);
+    const raw = window.localStorage.getItem(SLEEP_STORAGE_KEY)
+    if (!raw) return DEFAULT_SLEEP_SETTINGS
+    const parsed = JSON.parse(raw)
     return {
       weekday: {
         bedtime:
@@ -24,46 +24,53 @@ function loadSleepSettingsFromStorage() {
       },
       breakMinutes:
         parsed?.breakMinutes ?? DEFAULT_SLEEP_SETTINGS.breakMinutes,
-    };
+      blockedBlocks: Array.isArray(parsed?.blockedBlocks)
+        ? parsed.blockedBlocks
+        : [],
+    }
   } catch {
-    return DEFAULT_SLEEP_SETTINGS;
+    return DEFAULT_SLEEP_SETTINGS
   }
 }
 
 /**
- * Manages sleep & break preferences in state and persists them to localStorage.
+ * Manages sleep, break preferences, and recurring daily irremovable commitments
+ * (class hours, commute, labs, etc.) in state and localStorage.
  */
 export function useSleepSettings() {
   const [sleepSettings, setSleepSettings] = useState(
     loadSleepSettingsFromStorage
-  );
+  )
 
   useEffect(() => {
     try {
       window.localStorage.setItem(
         SLEEP_STORAGE_KEY,
         JSON.stringify(sleepSettings)
-      );
+      )
     } catch {
-      // Ignore storage quota or private-browsing errors
+      // Ignore storage quota errors
     }
-  }, [sleepSettings]);
+  }, [sleepSettings])
 
   const updateSleepSettings = useCallback((nextSettings) => {
-    setSleepSettings({
-      weekday: { ...nextSettings.weekday },
-      weekend: { ...nextSettings.weekend },
-      breakMinutes: Number(nextSettings.breakMinutes),
-    });
-  }, []);
+    setSleepSettings((prev) => ({
+      weekday: { ...(nextSettings.weekday ?? prev.weekday) },
+      weekend: { ...(nextSettings.weekend ?? prev.weekend) },
+      breakMinutes: Number(nextSettings.breakMinutes ?? prev.breakMinutes),
+      blockedBlocks: Array.isArray(nextSettings.blockedBlocks)
+        ? nextSettings.blockedBlocks
+        : prev.blockedBlocks || [],
+    }))
+  }, [])
 
   const resetSleepSettings = useCallback(() => {
-    setSleepSettings(DEFAULT_SLEEP_SETTINGS);
-  }, []);
+    setSleepSettings(DEFAULT_SLEEP_SETTINGS)
+  }, [])
 
   return {
     sleepSettings,
     updateSleepSettings,
     resetSleepSettings,
-  };
+  }
 }

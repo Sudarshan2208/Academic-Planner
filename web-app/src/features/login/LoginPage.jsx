@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../../components/ui/Icon'
 import { AuthModal } from './AuthModal'
 import './login.css'
@@ -6,35 +6,124 @@ import './login.css'
 const FEATURES = [
   {
     num: '01',
+    icon: 'work',
     title: 'Academic Work & Coursework',
     subtitle: 'Assignments, labs, tests, instructions & submission tracking',
     body: 'Manage personal tasks alongside official faculty-published assignments, attach guidelines and reference documents, track resubmissions, and read graded feedback in one structured ledger.',
   },
   {
     num: '02',
+    icon: 'sparkles',
     title: 'Intelligent Workload Scheduling',
     subtitle: 'Signature constraint-aware study planner',
     body: 'Provide an effort estimate and deadline. The scheduler reads existing study blocks, personal goals, weekday/weekend sleep windows, and break buffers to propose conflict-free sessions—leaving your calendar untouched until you accept.',
   },
   {
     num: '03',
+    icon: 'calendar',
     title: 'Daily & Weekly Study Planner',
     subtitle: 'Time-block execution with conflict detection',
     body: 'Switch seamlessly between weekly and daily schedules, link blocks directly to assignments or personal goals, and receive immediate alerts whenever sessions overlap or intrude on sleep.',
   },
   {
     num: '04',
+    icon: 'moon',
     title: 'Personal Goals & Sleep Protection',
     subtitle: 'Balanced output beyond coursework',
     body: 'Track independent skill-building goals with weekly hour targets and target dates while protecting your weekday and weekend rest windows through a visual 24-hour circadian schedule.',
   },
   {
     num: '05',
-    title: 'Workload Insights & Notifications',
-    subtitle: 'Capacity visibility and timely alerts',
-    body: 'Inspect scheduled versus completed hours, remaining goal commitments, overloaded days, and open capacity—paired with an alert center covering publications, deadlines, grades, and announcements.',
+    icon: 'insights',
+    title: 'Workload Insights & Cohort Tracking',
+    subtitle: 'Capacity visibility and submission status',
+    body: 'Students inspect scheduled versus completed hours and overloaded days. Admins publish work inside subject slots and track exactly who submitted and who didn’t.',
   },
 ]
+
+const HERO_SHOWCASE = [
+  {
+    id: 'schedule',
+    tab: 'Smart Schedule',
+    icon: 'sparkles',
+    title: 'Plan realistically before every deadline',
+    caption: 'Automatic study planning built around your real schedule.',
+    points: [
+      { icon: 'sparkles', label: 'Deadline-aware slot suggestions', desc: 'Breaks estimated effort into manageable study blocks.' },
+      { icon: 'calendar', label: 'Existing calendar respected', desc: 'Avoids overlapping with sessions or goals you already booked.' },
+      { icon: 'check', label: 'You stay in control', desc: 'Review proposals first—nothing changes until you accept.' },
+      { icon: 'alert', label: 'Shortfall detection', desc: 'Warns clearly when available time is tight before a due date.' },
+    ],
+  },
+  {
+    id: 'sleep',
+    tab: 'Sleep Guard',
+    icon: 'moon',
+    title: 'Protect your rest and recovery',
+    caption: 'Rest boundaries enforced across every plan and session.',
+    points: [
+      { icon: 'moon', label: 'Weekday & weekend schedules', desc: 'Set separate bedtimes and wake-up times for each.' },
+      { icon: 'clock', label: 'Custom break buffers', desc: 'Keep breathing room between consecutive study blocks.' },
+      { icon: 'alert', label: 'Sleep conflict warnings', desc: 'Flags any session that cuts into protected sleep hours.' },
+      { icon: 'insights', label: 'Live awake capacity', desc: 'Updates available weekly study time automatically.' },
+    ],
+  },
+  {
+    id: 'subjects',
+    tab: 'Subject Slots',
+    icon: 'coursework',
+    title: 'Built for admins and enrolled students',
+    caption: 'Structured subject boards from publication to grading.',
+    points: [
+      { icon: 'coursework', label: 'Dedicated subject slots', desc: 'Publish assignments, labs, tests, and projects per course.' },
+      { icon: 'shield', label: 'Join-code onboarding', desc: 'Admins generate unique codes for students to enroll.' },
+      { icon: 'check', label: 'Submission tracking', desc: 'See instantly who has submitted and who has not.' },
+      { icon: 'award', label: 'Grades & feedback', desc: 'Post marks, notes, and course announcements directly.' },
+    ],
+  },
+  {
+    id: 'goals',
+    tab: 'Personal Goals',
+    icon: 'goals',
+    title: 'Grow beyond regular coursework',
+    caption: 'Track personal learning alongside academic deadlines.',
+    points: [
+      { icon: 'goals', label: 'Weekly target hours', desc: 'Set realistic goals with optional target dates and priority.' },
+      { icon: 'calendar', label: 'Linked study sessions', desc: 'Progress updates from completed sessions linked to a goal.' },
+      { icon: 'archive', label: 'Active & archived states', desc: 'Keep completed or paused goals organized without clutter.' },
+      { icon: 'user', label: 'Independent student mode', desc: 'Use the personal workspace even without joining an admin.' },
+    ],
+  },
+]
+
+function useScrollReveal(rootRef) {
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const elements = Array.from(root.querySelectorAll('[data-reveal]'))
+    if (elements.length === 0) return
+
+    if (typeof IntersectionObserver === 'undefined') {
+      elements.forEach((el) => el.classList.add('is-visible'))
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.14, rootMargin: '0px 0px -30px 0px' }
+    )
+
+    elements.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [rootRef])
+}
 
 export function LoginPage({
   inviteCodes = [],
@@ -44,6 +133,12 @@ export function LoginPage({
   onLoginSuccess,
   onCreateInviteCode,
 }) {
+  const pageRef = useRef(null)
+  const [scrollProgress, setScrollProgress] = useState(0)
+  const [activeSection, setActiveSection] = useState('features')
+  const [modeIndex, setModeIndex] = useState(0)
+  const [autoCycle, setAutoCycle] = useState(true)
+
   const [authState, setAuthState] = useState({
     open: false,
     mode: 'login',
@@ -55,6 +150,39 @@ export function LoginPage({
     message: '',
   })
   const [contactSent, setContactSent] = useState(false)
+
+  useScrollReveal(pageRef)
+
+  // Scroll progress bar & active navigation section highlight
+  useEffect(() => {
+    const sectionIds = ['features', 'workflow', 'roles', 'about', 'contact']
+    function handleScroll() {
+      const doc = document.documentElement
+      const max = doc.scrollHeight - doc.clientHeight
+      setScrollProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
+
+      const offset = window.scrollY + 140
+      let current = sectionIds[0]
+      for (const id of sectionIds) {
+        const el = document.getElementById(id)
+        if (el && el.offsetTop <= offset) current = id
+      }
+      setActiveSection(current)
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  // Gentle auto-cycling hero feature showcase (pauses on user click)
+  useEffect(() => {
+    if (!autoCycle) return
+    const timer = window.setInterval(() => {
+      setModeIndex((prev) => (prev + 1) % HERO_SHOWCASE.length)
+    }, 4200)
+    return () => window.clearInterval(timer)
+  }, [autoCycle])
+
+  const activeSlide = HERO_SHOWCASE[modeIndex]
 
   function openAuth(mode = 'login', role = 'student') {
     setAuthState({ open: true, mode, role })
@@ -68,8 +196,8 @@ export function LoginPage({
   }
 
   return (
-    <div className="lp-root">
-      {/* STICKY SWISS HEADER */}
+    <div className="lp-root" ref={pageRef}>
+      {/* STICKY HEADER + SCROLL PROGRESS INDICATOR */}
       <header className="lp-header">
         <a href="#top" className="lp-brand">
           <span className="lp-brand-square" aria-hidden="true" />
@@ -77,11 +205,21 @@ export function LoginPage({
         </a>
 
         <nav className="lp-nav" aria-label="Landing sections">
-          <a href="#features">Features</a>
-          <a href="#workflow">How It Works</a>
-          <a href="#roles">Roles</a>
-          <a href="#about">About Us</a>
-          <a href="#contact">Contact</a>
+          {[
+            ['features', 'Features'],
+            ['workflow', 'How It Works'],
+            ['roles', 'Roles'],
+            ['about', 'About Us'],
+            ['contact', 'Contact'],
+          ].map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className={activeSection === id ? 'is-active' : ''}
+            >
+              {label}
+            </a>
+          ))}
         </nav>
 
         <div className="lp-header-actions">
@@ -100,23 +238,33 @@ export function LoginPage({
             Sign up
           </button>
         </div>
+
+        <div
+          className="lp-scroll-bar"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+          aria-hidden="true"
+        />
       </header>
 
       <main id="top">
-        {/* ARCHITECTURAL HERO */}
+        {/* ANIMATED DARK NAVY HERO */}
         <section className="lp-hero">
-          <div className="lp-hero-left">
+          <div className="lp-hero-bg-grid" aria-hidden="true" />
+          <div className="lp-hero-orb lp-orb-a" aria-hidden="true" />
+          <div className="lp-hero-orb lp-orb-b" aria-hidden="true" />
+
+          <div className="lp-hero-left lp-hero-enter">
             <p className="eyebrow">Academic Management &amp; Workload Intelligence</p>
             <h1>
               Academic planning, <em>engineered</em> around human time.
             </h1>
             <p className="lp-hero-lead">
-              A structured workspace connecting institutional coursework, faculty grading, personal productivity goals, and sleep-protected intelligent scheduling for students and administrators.
+              A structured workspace connecting institutional coursework, faculty submission tracking, personal productivity goals, and sleep-protected intelligent scheduling for students and administrators.
             </p>
             <div className="lp-hero-cta">
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary lp-cta-pulse"
                 onClick={() => openAuth('signup', 'student')}
               >
                 Join as Student
@@ -142,94 +290,121 @@ export function LoginPage({
             </div>
           </div>
 
-          <div className="lp-hero-right" aria-label="System scheduling schematic">
-            <div className="lp-schematic">
-              <div className="lp-schem-top font-mono">
-                <span>FIG. 01 — SCHEDULER ARCHITECTURE</span>
-                <span>NO DATA PRE-LOADED</span>
+          {/* INTERACTIVE UNIQUE FEATURE SHOWCASE */}
+          <div className="lp-hero-right lp-hero-enter lp-delay-2" aria-label="Unique feature showcase">
+            <div className="lp-showcase">
+              <div className="lp-sc-tabs" role="tablist" aria-label="Platform highlights">
+                {HERO_SHOWCASE.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === modeIndex}
+                    className={`lp-sc-tab ${idx === modeIndex ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setAutoCycle(false)
+                      setModeIndex(idx)
+                    }}
+                  >
+                    <Icon name={slide.icon} size={13} />
+                    <span>{slide.tab}</span>
+                  </button>
+                ))}
               </div>
 
-              <div className="lp-schem-row">
-                <div className="lp-schem-node">
-                  <span className="font-mono">INPUT A</span>
-                  <strong>Deadlines &amp; Effort</strong>
+              <div className="lp-sc-body" key={activeSlide.id}>
+                <div className="lp-sc-copy">
+                  <span className="lp-live-pill font-mono">
+                    <i className="lp-live-dot" aria-hidden="true" />
+                    {activeSlide.tab}
+                  </span>
+                  <h3>{activeSlide.title}</h3>
+                  <p>{activeSlide.caption}</p>
                 </div>
-                <div className="lp-schem-node">
-                  <span className="font-mono">INPUT B</span>
-                  <strong>Sleep &amp; Break Rules</strong>
-                </div>
-                <div className="lp-schem-node">
-                  <span className="font-mono">INPUT C</span>
-                  <strong>Existing Blocks</strong>
+
+                <div className="lp-sc-points">
+                  {activeSlide.points.map((pt, idx) => (
+                    <div
+                      className="lp-sc-point"
+                      key={pt.label}
+                      style={{ animationDelay: `${idx * 60}ms` }}
+                    >
+                      <span className="lp-sc-point-icon" aria-hidden="true">
+                        <Icon name={pt.icon} size={15} />
+                      </span>
+                      <div>
+                        <strong>{pt.label}</strong>
+                        <small>{pt.desc}</small>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="lp-schem-connector font-mono">
-                <span>↓ CONSTRAINT EVALUATION ↓</span>
-              </div>
-
-              <div className="lp-schem-engine">
-                <span className="font-mono">CORE ENGINE</span>
-                <h3>Intelligent Study Slot Generator</h3>
-                <p>Detects overlaps, honors rest windows, and flags capacity shortfalls before you accept.</p>
-              </div>
-
-              <div className="lp-schem-output">
-                <div className="lp-out-line">
-                  <span className="font-mono">PROPOSED</span>
-                  <div className="lp-out-track">
-                    <div style={{ width: '36%', background: 'var(--color-primary)' }} />
-                    <div style={{ width: '28%', background: 'var(--color-accent)' }} />
-                  </div>
+              <div className="lp-sc-footer">
+                <div className="lp-sc-dots" aria-hidden="true">
+                  {HERO_SHOWCASE.map((s, idx) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      tabIndex={-1}
+                      className={idx === modeIndex ? 'is-active' : ''}
+                      onClick={() => {
+                        setAutoCycle(false)
+                        setModeIndex(idx)
+                      }}
+                    />
+                  ))}
                 </div>
-                <div className="lp-out-line">
-                  <span className="font-mono">PROTECTED</span>
-                  <div className="lp-out-track">
-                    <div style={{ width: '34%', background: 'var(--color-text)' }} />
-                  </div>
-                </div>
+                <span className="font-mono">Click any tab to preview</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* CARBON INK INDEX STRIP */}
+        {/* PILLARS STRIP */}
         <section className="lp-band-dark" aria-label="Core platform pillars">
           <div className="lp-pillar-row">
-            <div>
-              <span className="font-mono">01</span>
-              <strong>Two Distinct Roles</strong>
-              <p>Unified Admin / Faculty console and dedicated Student workspace.</p>
-            </div>
-            <div>
-              <span className="font-mono">02</span>
-              <strong>Join-Code Onboarding</strong>
-              <p>Admins issue unique codes; students enroll cleanly after profile setup.</p>
-            </div>
-            <div>
-              <span className="font-mono">03</span>
-              <strong>Protected Rest Hours</strong>
-              <p>Weekday and weekend sleep windows enforced inside every schedule.</p>
-            </div>
-            <div>
-              <span className="font-mono">04</span>
-              <strong>Clean Empty Start</strong>
-              <p>Zero fabricated records—ready for your real data and backend database.</p>
-            </div>
+            {[
+              ['01', 'Two Distinct Roles', 'Admin / Faculty console and dedicated Student workspace.'],
+              ['02', 'Join-Code Onboarding', 'Admins issue unique codes; students enroll cleanly.'],
+              ['03', 'Protected Rest Hours', 'Weekday and weekend sleep windows enforced automatically.'],
+              ['04', 'Clean Empty Start', 'Zero pre-loaded records—ready for your real data.'],
+            ].map(([num, title, desc], idx) => (
+              <div
+                key={num}
+                data-reveal="up"
+                style={{ '--reveal-delay': `${idx * 70}ms` }}
+              >
+                <span className="font-mono">{num}</span>
+                <strong>{title}</strong>
+                <p>{desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* DETAILED FEATURE INDEX */}
+        {/* FEATURE LEDGER */}
         <section id="features" className="lp-section">
-          <div className="lp-section-head">
+          <div className="lp-section-head" data-reveal="up">
             <p className="eyebrow">Platform capabilities</p>
             <h2>Every workflow connected inside one disciplined system.</h2>
           </div>
 
           <div className="lp-feature-ledger">
-            {FEATURES.map((item) => (
-              <article className="lp-feature-row" key={item.num}>
-                <span className="lp-feature-num font-mono">{item.num}</span>
+            {FEATURES.map((item, idx) => (
+              <article
+                className="lp-feature-row"
+                key={item.num}
+                data-reveal="up"
+                style={{ '--reveal-delay': `${idx * 65}ms` }}
+              >
+                <div className="lp-feature-meta-col">
+                  <span className="lp-feature-num font-mono">{item.num}</span>
+                  <span className="lp-feature-icon" aria-hidden="true">
+                    <Icon name={item.icon} size={16} />
+                  </span>
+                </div>
                 <div className="lp-feature-title">
                   <h3>{item.title}</h3>
                   <span className="font-mono">{item.subtitle}</span>
@@ -242,45 +417,59 @@ export function LoginPage({
 
         {/* INSTITUTIONAL JOIN CODE WORKFLOW */}
         <section id="workflow" className="lp-section lp-section-alt">
-          <div className="lp-section-head">
+          <div className="lp-section-head" data-reveal="up">
             <p className="eyebrow">Access architecture</p>
             <h2>How institutions connect admins and students.</h2>
           </div>
 
           <div className="lp-steps-grid">
-            <article className="lp-step">
-              <span className="font-mono">STEP 01</span>
-              <h3>Admin Creates Account</h3>
-              <p>
-                Faculty or department administrators register with personal details, institutional affiliation, department, and optional verification document upload.
-              </p>
-            </article>
-            <article className="lp-step">
-              <span className="font-mono">STEP 02</span>
-              <h3>Generate Join Code</h3>
-              <p>
-                Inside onboarding or the Admin Console, generate unique cohort codes (formatted as <code>AP-DEPT-XXXX</code>) to distribute directly to enrolled students.
-              </p>
-            </article>
-            <article className="lp-step">
-              <span className="font-mono">STEP 03</span>
-              <h3>Student Enrolls With Code</h3>
-              <p>
-                Students enter their personal and academic details, upload optional ID documentation, and submit the admin-issued join code to enter their workspace.
-              </p>
-            </article>
+            {[
+              [
+                'STEP 01',
+                'Admin Creates Account',
+                'Faculty or department administrators register with personal details, institutional affiliation, and department.',
+              ],
+              [
+                'STEP 02',
+                'Generate Join Code',
+                'Create unique cohort codes formatted as AP-DEPT-XXXX inside onboarding or the Admin Console.',
+              ],
+              [
+                'STEP 03',
+                'Student Enrolls With Code',
+                'Students enter USN, email, password, and the admin join code—or join independently for personal planning.',
+              ],
+            ].map(([tag, title, copy], idx) => (
+              <article
+                className="lp-step"
+                key={tag}
+                data-reveal="up"
+                style={{ '--reveal-delay': `${idx * 90}ms` }}
+              >
+                <span className="font-mono">{tag}</span>
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </article>
+            ))}
           </div>
         </section>
 
         {/* ROLE ENTRY SECTION */}
         <section id="roles" className="lp-section">
-          <div className="lp-section-head">
+          <div className="lp-section-head" data-reveal="up">
             <p className="eyebrow">Choose your entry</p>
             <h2>Two roles. Dedicated interfaces.</h2>
           </div>
 
           <div className="lp-roles-grid">
-            <article className="lp-role-panel">
+            <article className="lp-role-panel" data-reveal="up">
+              <div className="lp-role-photo">
+                <img
+                  src="/images/student-workspace.jpg"
+                  alt="Calm student study desk with laptop and notebook"
+                  loading="lazy"
+                />
+              </div>
               <span className="font-mono lp-role-tag">ROLE 01 · STUDENT</span>
               <h3>Student Workspace</h3>
               <p>
@@ -298,7 +487,7 @@ export function LoginPage({
                   className="btn btn-primary"
                   onClick={() => openAuth('signup', 'student')}
                 >
-                  Sign up with join code
+                  Sign up as Student
                 </button>
                 <button
                   type="button"
@@ -310,17 +499,28 @@ export function LoginPage({
               </div>
             </article>
 
-            <article className="lp-role-panel is-admin">
+            <article
+              className="lp-role-panel is-admin"
+              data-reveal="up"
+              style={{ '--reveal-delay': '90ms' }}
+            >
+              <div className="lp-role-photo">
+                <img
+                  src="/images/faculty-planning.jpg"
+                  alt="Modern university faculty office desk with organized course binders"
+                  loading="lazy"
+                />
+              </div>
               <span className="font-mono lp-role-tag">ROLE 02 · ADMIN / FACULTY</span>
               <h3>Admin Console</h3>
               <p>
-                Designed for instructors and department leads managing subjects, student onboarding codes, grading, and analytics.
+                Designed for instructors and department leads managing subject slots, student join codes, submissions, and cohort load.
               </p>
               <ul>
+                <li>Create subject slots &amp; publish assignments</li>
+                <li>Track exactly who submitted and who didn&apos;t</li>
                 <li>Generate &amp; manage student join codes</li>
-                <li>Create, publish, and archive assignments</li>
-                <li>Review submissions, grade &amp; send feedback</li>
-                <li>Broadcast announcements &amp; view analytics</li>
+                <li>Broadcast announcements &amp; review cohort workload</li>
               </ul>
               <div className="lp-role-actions">
                 <button
@@ -345,7 +545,7 @@ export function LoginPage({
         {/* ABOUT US & CONTACT US */}
         <section id="about" className="lp-section lp-section-alt">
           <div className="lp-about-grid">
-            <div>
+            <div data-reveal="up">
               <p className="eyebrow">About us</p>
               <h2>Built for clarity, not clutter.</h2>
               <p className="lp-about-copy">
@@ -361,9 +561,24 @@ export function LoginPage({
                 <span>Supabase</span>
                 <span>Custom SVG</span>
               </div>
+              <figure className="lp-about-photo">
+                <img
+                  src="/images/balanced-rhythm.jpg"
+                  alt="Peaceful evening desk representing sleep-protected academic balance"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Designed so students finish coursework on time without sacrificing healthy rest.
+                </figcaption>
+              </figure>
             </div>
 
-            <div id="contact" className="lp-contact-box">
+            <div
+              id="contact"
+              className="lp-contact-box"
+              data-reveal="up"
+              style={{ '--reveal-delay': '80ms' }}
+            >
               <p className="eyebrow">Contact us</p>
               <h3>Send an inquiry</h3>
               <p className="lp-contact-note">
@@ -417,7 +632,7 @@ export function LoginPage({
         </section>
       </main>
 
-      {/* FULL ARCHITECTURAL FOOTER */}
+      {/* FOOTER */}
       <footer className="lp-footer">
         <div className="lp-footer-grid">
           <div className="lp-footer-brand">

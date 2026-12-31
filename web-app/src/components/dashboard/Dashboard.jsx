@@ -21,7 +21,7 @@ const WORKSPACE_GUIDE = [
   { id: 'Coursework', label: 'Coursework', desc: 'View published assignments & grades', icon: 'coursework', accent: 'coursework' },
   { id: 'Study planner', label: 'Study Planner', desc: 'Plan weekly & daily study blocks', icon: 'calendar', accent: 'planner' },
   { id: 'Personal goals', label: 'Personal Goals', desc: 'Track weekly learning targets', icon: 'goals', accent: 'goals' },
-  { id: 'Sleep Settings', label: 'Sleep Settings', desc: 'Protect bedtime & recovery breaks', icon: 'moon', accent: 'sleep' },
+  { id: 'Sleep Settings', label: 'Time & Commitments', desc: 'Block classes, fixed tasks & sleep hours', icon: 'clock', accent: 'sleep' },
 ]
 
 function Dashboard({

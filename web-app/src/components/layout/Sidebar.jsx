@@ -46,7 +46,7 @@ export default function Sidebar({
     {
       title: 'Preferences',
       items: [
-        { id: 'Sleep Settings', label: 'Sleep Settings', icon: 'moon', tone: 'sleep' },
+        { id: 'Sleep Settings', label: 'Time & Commitments', icon: 'clock', tone: 'sleep' },
         { id: 'Student Profile', label: 'Profile', icon: 'user', tone: 'overview' },
       ],
     },

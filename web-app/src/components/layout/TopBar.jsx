@@ -9,7 +9,7 @@ const PAGE_TITLES = {
   'Study planner': 'Study Planner',
   'Personal goals': 'Personal Goals',
   'Workload insights': 'Workload Insights',
-  'Sleep Settings': 'Sleep Settings',
+  'Sleep Settings': 'Time & Commitments',
   'Student Profile': 'Profile',
   'Admin Portal': 'Admin Console',
 }
@@ -25,6 +25,7 @@ export default function TopBar({
   onOpenCommand,
   onOpenMobileNav,
   onBackToLogin,
+  onResetLocalData,
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
@@ -146,12 +147,23 @@ export default function TopBar({
                     <Icon name="chevronRight" size={13} />
                   </button>
                   <button type="button" role="menuitem" onClick={() => goTo('Sleep Settings')}>
-                    <span>Sleep settings</span>
+                    <span>Time &amp; commitments</span>
                     <Icon name="chevronRight" size={13} />
                   </button>
                   <div className="settings-sep" />
                 </>
               )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onResetLocalData?.()
+                }}
+              >
+                <span>Clear local data</span>
+                <Icon name="trash" size={13} />
+              </button>
               <button
                 type="button"
                 role="menuitem"

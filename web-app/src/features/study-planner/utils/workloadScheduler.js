@@ -1,12 +1,9 @@
 import { parseTimeToMinutes } from './sessionUtils'
+import {
+  formatMinutesToHHMM,
+  getBlockedBlocksForDate,
+} from '../../sleep-settings/utils/sleepUtils'
 import { toISODate } from '../../../utils/taskAdapter'
-
-function formatMinutesToHHMM(mins) {
-  const clamped = Math.max(0, Math.min(1439, Math.round(mins)))
-  const h = String(Math.floor(clamped / 60)).padStart(2, '0')
-  const m = String(clamped % 60).padStart(2, '0')
-  return `${h}:${m}`
-}
 
 function getPreferredWindow(preference, dayStart, dayEnd) {
   if (preference === 'morning') {
@@ -26,10 +23,11 @@ function getPreferredWindow(preference, dayStart, dayEnd) {
  * or published assignment WITHOUT modifying existing schedules.
  *
  * Honors:
- *  - Deadline (supports both `due_at` ISO timestamp and `deadline` YYYY-MM-DD)
+ *  - Deadline (supports both `due_at` and `deadline`)
  *  - Remaining estimated effort (subtracts already-scheduled linked sessions)
  *  - Existing study & personal goal sessions
  *  - Weekday / weekend protected sleep windows
+ *  - Daily irremovable commitments (class hours, commute, labs, etc.)
  *  - Break buffer preferences between adjacent sessions
  *  - Max session block length and preferred time of day
  */
@@ -115,7 +113,6 @@ export function generateAssignmentStudySuggestions({
   const endDay = new Date(dueDate)
   endDay.setHours(0, 0, 0, 0)
 
-  // Safety guard: plan up to 45 days ahead
   const maxDays = 45
   let dayCount = 0
 
@@ -140,7 +137,7 @@ export function generateAssignmentStudySuggestions({
     const effectiveEnd = isDueDay ? Math.min(dayEnd, dueMins) : dayEnd
 
     if (effectiveEnd - effectiveStart >= 30) {
-      const dayExisting = existingSessions
+      const busySessions = existingSessions
         .filter((s) => s.date === dateStr)
         .map((s) => {
           const start = parseTimeToMinutes(s.startTime)
@@ -151,15 +148,21 @@ export function generateAssignmentStudySuggestions({
             rawDur: dur,
           }
         })
-        .sort((a, b) => a.start - b.start)
 
-      const existingLoadToday = dayExisting.reduce((sum, s) => sum + s.rawDur, 0)
+      // Include irremovable daily commitments (class hours, commute, etc.)
+      const busyCommitments = getBlockedBlocksForDate(dateStr, sleepSettings).map((b) => ({
+        start: b.start,
+        end: b.end,
+        rawDur: 0,
+      }))
+
+      const dayBusy = [...busySessions, ...busyCommitments].sort((a, b) => a.start - b.start)
+      const existingLoadToday = busySessions.reduce((sum, s) => sum + s.rawDur, 0)
       let dayBudget = Math.max(0, dailyCap - existingLoadToday)
 
-      // Collect free gaps across the full awake day
       const rawGaps = []
       let slotStart = effectiveStart
-      for (const busy of [...dayExisting, { start: effectiveEnd, end: effectiveEnd }]) {
+      for (const busy of [...dayBusy, { start: effectiveEnd, end: effectiveEnd }]) {
         const gapEnd = Math.min(busy.start, effectiveEnd)
         const gapStart = Math.max(slotStart, effectiveStart)
         if (gapEnd - gapStart >= 30) {
@@ -169,7 +172,6 @@ export function generateAssignmentStudySuggestions({
         slotStart = Math.max(slotStart, busy.end)
       }
 
-      // Prioritize gaps inside user's preferred window, then fallback to remaining gaps
       const { prefStart, prefEnd } = getPreferredWindow(preferredWindow, effectiveStart, effectiveEnd)
       const scoredGaps = [...rawGaps].sort((a, b) => {
         const aOverlap = Math.max(0, Math.min(a.end, prefEnd) - Math.max(a.start, prefStart))
@@ -182,7 +184,6 @@ export function generateAssignmentStudySuggestions({
         if (remaining <= 0 || dayBudget < 30) break
 
         let chunkStart = gap.start
-        // Nudge start toward preferred window start if gap spans into it
         if (preferredWindow !== 'balanced' && chunkStart < prefStart && gap.end - prefStart >= 30) {
           chunkStart = prefStart
         }
@@ -190,7 +191,6 @@ export function generateAssignmentStudySuggestions({
         while (gap.end - chunkStart >= 30 && remaining > 0 && dayBudget >= 30) {
           const usable = gap.end - chunkStart
           const chunk = Math.min(remaining, Math.min(usable, blockCap, dayBudget))
-          // Snap down to 15-min increments for clean scheduling
           const snapped = chunk >= 30 ? Math.max(30, Math.floor(chunk / 15) * 15) : chunk
           const labelPrefix = assignment?.subjectCode ? `${assignment.subjectCode}: ` : ''
 
@@ -206,10 +206,10 @@ export function generateAssignmentStudySuggestions({
               preferredWindow !== 'balanced' &&
               chunkStart >= prefStart &&
               chunkStart < prefEnd
-                ? `Matches ${preferredWindow} focus preference`
+                ? `Matches ${preferredWindow} preference`
                 : isDueDay
-                  ? 'Final buffer before deadline'
-                  : 'Open slot honoring sleep & break buffer',
+                  ? 'Open slot before deadline'
+                  : 'Free slot outside sleep & classes',
           })
 
           remaining -= snapped
@@ -222,7 +222,6 @@ export function generateAssignmentStudySuggestions({
     cursor.setDate(cursor.getDate() + 1)
   }
 
-  // Sort suggestions chronologically for display
   suggestions.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
 
   const suggestedMinutes = suggestions.reduce((sum, s) => sum + s.durationMinutes, 0)
@@ -237,7 +236,7 @@ export function generateAssignmentStudySuggestions({
     totalAvailableMinutes,
     warning:
       remaining > 0
-        ? `Insufficient protected capacity before deadline — ${remaining} min could not be placed. Try increasing block length, reducing break buffer, or adjusting daily cap.`
+        ? `Insufficient free time outside sleep and daily commitments — ${remaining} min could not be placed.`
         : '',
     fullyScheduled: false,
   }

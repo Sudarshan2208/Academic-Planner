@@ -12,6 +12,7 @@ function SessionCard({
   session,
   isOverlapping,
   hasSleepConflict,
+  hasCommitmentConflict,
   taskTitle,
   goalTitle,
   onEdit,
@@ -28,7 +29,7 @@ function SessionCard({
   return (
     <article
       className={`sp-session-card ${category} ${session.completed ? 'is-completed' : ''} ${
-        isOverlapping || hasSleepConflict ? 'is-overlapping' : ''
+        isOverlapping || hasSleepConflict || hasCommitmentConflict ? 'is-overlapping' : ''
       }`}
       onClick={() => onEdit(session)}
       tabIndex={0}
@@ -56,6 +57,14 @@ function SessionCard({
         {isOverlapping && (
           <span className="badge badge-danger" title="Overlaps with another session">
             Overlap
+          </span>
+        )}
+        {hasCommitmentConflict && (
+          <span
+            className="badge badge-warning"
+            title="Conflicts with a recurring fixed commitment"
+          >
+            Fixed conflict
           </span>
         )}
         {hasSleepConflict && (
@@ -113,6 +122,7 @@ export function CalendarGrid({
   viewMode,
   overlappingIds,
   sleepConflictIds = new Set(),
+  commitmentConflictIds = new Set(),
   sleepSettings = null,
   taskMap = {},
   goalMap = {},
@@ -207,6 +217,7 @@ export function CalendarGrid({
                     session={session}
                     isOverlapping={overlappingIds.has(session.id)}
                     hasSleepConflict={sleepConflictIds.has(session.id)}
+                    hasCommitmentConflict={commitmentConflictIds.has(session.id)}
                     taskTitle={
                       session.linkedTaskId ? taskMap[session.linkedTaskId] : ''
                     }
